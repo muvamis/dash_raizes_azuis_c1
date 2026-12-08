@@ -31,8 +31,11 @@ library(readxl)
 
 Baseline_Raizes <- read_excel("Baseline_Raizes_Azuis.xls")
 
+Endline_Raizes_Azuis <- read_excel("Endline_Raizes_Azuis.xls")
 
-Baseline_Raizes <- Baseline_Raizes %>%
+Baseline_Endline <- rbind(Baseline_Raizes, Endline_Raizes_Azuis)
+
+Baseline_Raizes <- Baseline_Endline %>%
   rename(
     Data_Entrevista = `Data da entrevista`,
     Consentimento = consentimento_participar,
@@ -125,7 +128,34 @@ Baseline_Raizes <- Baseline_Raizes %>%
     )
   )
 
-table(Baseline_Raizes$Pessoas_para_falar_quando_se_sente_sozinha)
+table(Baseline_Raizes$Tipo_Avaliacao)
+# 
+# 
+# # =========================================================
+# # MANTER APENAS PARTICIPANTES COM BASELINE E ENDLINE
+# # =========================================================
+# 
+# # Identificar IDs presentes nas duas avaliações
+# IDs_comuns <- Baseline_Raizes %>%
+#   filter(Tipo_Avaliacao %in% c("Baseline", "Endline")) %>%
+#   group_by(ID_MUVA) %>%
+#   summarise(
+#     Avaliacoes = n_distinct(Tipo_Avaliacao),
+#     .groups = "drop"
+#   ) %>%
+#   filter(Avaliacoes == 2) %>%
+#   pull(ID_MUVA)
+# 
+# # Manter apenas os participantes com as duas avaliações
+# Baseline_Raizes <- Baseline_Raizes %>%
+#   filter(ID_MUVA %in% IDs_comuns)
+# 
+# # Verificar os resultados
+# table(Baseline_Raizes$Tipo_Avaliacao)
+# 
+# # Verificar o número de participantes únicos
+# length(unique(Baseline_Raizes$ID_MUVA))
+
 
 # Baseline_Raizes <- Baseline_Raizes %>%
 #   mutate(
@@ -145,51 +175,87 @@ table(Baseline_Raizes$Pessoas_para_falar_quando_se_sente_sozinha)
 #     )
 #   )
 
-# Presencas_Nexus <- read_excel("Presencas_Nexus.xlsx")
-# 
-# Presencas_Nexus <- Presencas_Nexus %>%
-#   select(-c(2, 3, 19))
-# 
-# 
-# Presencas_Nexus <- Presencas_Nexus %>%
-#   rename(
-#     Nome_participante = Nome_Participante.Nome_Participante,
-#     Sexo = Nome_Participante.Sexo,
-#     Idade   = Nome_Participante.Idade,
-#     Estado_Civil = Nome_Participante.Estado_Civil,
-#     Nivil_Educacao   = Nome_Participante.Nivil_Educacao,
-#     Faz_Poupanca  = Nome_Participante.Faz_Poupanca,
-#     Tem_Negocio = Nome_Participante.Tem_Negocio,
-#     Situacao_Participante = Nome_Participante.Situacao_Participante,
-#     Distrito = Nome_Participante.Distrito,
-#     Comunidade = Nome_Participante.Comunidade,
-#     Status = Nome_Participante.STATUS1,
-#     Facilitadores = Control_Facilitador,
-#     ID_MUVA = Nome_Participante.ID_Projecto,
-#     Tipo_Sessao = Control_Sessao,
-#     Nome_Sessao = Nome_da_Sess_o,
-#     Presenca = Presen_a,
-#     Turma = Nome_Participante.Turmas
-#   )
-# 
-# 
-# Presencas_Nexus <- Presencas_Nexus %>%
-#   pivot_wider(
-#     names_from = Nome_Sessao,  
-#     values_from = Presenca,     
-#     values_fn = first          
-#   )
+
+####################### PRESENCAS CCPS
+
+Presencas_colectivas <- read_excel("Presencas_colectivas.xlsx")
+
+
+
+Presencas_colectivas <- Presencas_colectivas %>%
+  select(-c(6, 7, 11))
+
+
+Presencas_colectivas <- Presencas_colectivas %>%
+  rename(
+     Nome_participante = Nome_Completo.Nome_Completo,
+     Sexo = Nome_Completo.Sexo,
+     Idade   = Nome_Completo.Idade,
+    # Estado_Civil = Nome_Participante.Estado_Civil,
+    # Nivil_Educacao   = Nome_Participante.Nivil_Educacao,
+    # Faz_Poupanca  = Nome_Participante.Faz_Poupanca,
+    # Tem_Negocio = Nome_Participante.Tem_Negocio,
+    # Situacao_Participante = Nome_Participante.Situacao_Participante,
+     Local = Nome_Completo.Distrito,
+     Comunidade = Nome_Completo.Comunidade,
+     Status = Nome_Completo.Status,
+     Facilitadores = Control_Facilitador,
+     ID_MUVA = Nome_Completo.ID_MUVA_Participante,
+     Tipo_Sessao = Control_Sessao,
+     Nome_Sessao = Nome_da_Sess_o,
+     Presenca = Presenca
+  )
 # 
 # 
-# Presencas_Nexus <- Presencas_Nexus %>%
-#   mutate(Facilitadores = str_to_title(Facilitadores))
-# 
-# 
-# sessao_cols <- names(Presencas_Nexus)[grepl("^Sessão_?\\d+$", names(Presencas_Nexus))]
-# 
-# 
-# sessao_cols_ordenadas <- sessao_cols[order(as.numeric(gsub("Sessão_?", "", sessao_cols)))]
-# 
+Presencas_colectivas <- Presencas_colectivas %>%
+  pivot_wider(
+    names_from = Nome_Sessao,
+    values_from = Presenca,
+    values_fn = first
+  )
+
+
+Presencas_colectivas <- Presencas_colectivas %>%
+  mutate(Facilitadores = str_to_title(Facilitadores))
+
+
+sessao_cols <- names(Presencas_colectivas)[grepl("^Sessão_?\\d+$", names(Presencas_colectivas))]
+
+
+sessao_cols_ordenadas <- sessao_cols[order(as.numeric(gsub("Sessão_?", "", sessao_cols)))]
+
+# ------------------------------------------------------------
+# 1.1 BASE DE TRABALHO
+# ------------------------------------------------------------
+
+Presencas_PI <- Presencas_colectivas %>%
+  mutate(
+    Local = as.character(Local),
+    Comunidade = as.character(Comunidade),
+    Facilitadores = str_to_title(as.character(Facilitadores)),
+    Sexo = str_to_title(as.character(Sexo)),
+    Nome_participante = as.character(Nome_participante),
+    ID_MUVA = as.character(ID_MUVA)
+  )
+
+# ------------------------------------------------------------
+# 1.2 IDENTIFICAR E ORDENAR AS SESSÕES
+# ------------------------------------------------------------
+
+sessao_cols <- names(Presencas_PI)[
+  grepl("^Sessão_?\\d+$", names(Presencas_PI))
+]
+
+sessao_cols_ordenadas <- sessao_cols[
+  order(as.numeric(gsub("Sessão_?", "", sessao_cols)))
+]
+
+# Função para identificar as sessões existentes na base
+colunas_sessoes <- function(df) {
+  intersect(sessao_cols_ordenadas, names(df))
+}
+
+table(Presencas_PI)
 
 ################# RAIZES AZUIS
 
@@ -1193,26 +1259,3 @@ write_xlsx(
 cat("\nFicheiro exportado:", saida, "\n")
 
 
-# ============================================================
-# 16. CONSULTAR RESULTADOS
-# # ============================================================
-# 
-# View(Amostragens)
-# 
-# View(Especies)
-# 
-# View(Comprimentos)
-# 
-# View(Resumo_Comprimentos)
-# 
-# View(Controlo_Qualidade)
-# 
-# View(Controlo_Medicoes)
-# 
-# View(Verificacao_Datas)
-# 
-# View(dados_ocean)
-# 
-# View(dados_especies)
-# 
-# View(dados_comprimentos)

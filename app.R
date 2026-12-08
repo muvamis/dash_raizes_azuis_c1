@@ -48,91 +48,24 @@ invisible(
 # 2. CONFIGURAÇÃO
 # ==========================================================
 
-options(shiny.maxRequestSize = 30 * 1024^2)
-
-
-# ==========================================================
-# IDIOMAS — PORTUGUÊS / ENGLISH / FRANÇAIS
-# ==========================================================
-
-idiomas <- c(
-  "Português" = "pt",
-  "English" = "en",
-  "Français" = "fr"
+options(
+  shiny.maxRequestSize = 30 * 1024^2
 )
-
-traducoes <- list(
-  
-  pt = list(
-    dashboard = "Raízes Azuis",
-    visao_geral = "Visão Geral",
-    composicao_capturas = "Composição das Capturas",
-    analise_especies = "Análise das Espécies",
-    peso_total = "Peso Total",
-    especie = "Espécie",
-    local = "Local",
-    data = "Data",
-    todos = "Todos",
-    sem_dados = "Sem dados disponíveis"
-  ),
-  
-  en = list(
-    dashboard = "Blue Roots",
-    visao_geral = "Overview",
-    composicao_capturas = "Catch Composition",
-    analise_especies = "Species Analysis",
-    peso_total = "Total Weight",
-    especie = "Species",
-    local = "Location",
-    data = "Date",
-    todos = "All",
-    sem_dados = "No data available"
-  ),
-  
-  fr = list(
-    dashboard = "Racines Bleues",
-    visao_geral = "Vue Générale",
-    composicao_capturas = "Composition des Captures",
-    analise_especies = "Analyse des Espèces",
-    peso_total = "Poids Total",
-    especie = "Espèce",
-    local = "Localité",
-    data = "Date",
-    todos = "Tous",
-    sem_dados = "Aucune donnée disponible"
-  )
-  
-)
-
-
-# FUNÇÃO DE TRADUÇÃO
-# ==========================================================
-
-tr <- function(chave, idioma = "pt") {
-  
-  if (is.null(idioma) || !idioma %in% names(traducoes)) {
-    idioma <- "pt"
-  }
-  
-  traducao <- traducoes[[idioma]][[chave]]
-  
-  if (is.null(traducao)) {
-    return(chave)
-  }
-  
-  traducao
-}
 
 
 # 3. CORES INSTITUCIONAIS
 # ==========================================================
 
-COR_ROXO <- "#8054A2"
+COR_ROXO    <- "#8054A2"
 COR_LARANJA <- "#F77333"
-COR_VERDE <- "#69C7BE"
-COR_FUNDO <- "#F5F3F4"
+COR_VERDE   <- "#69C7BE"
+COR_FUNDO   <- "#F5F3F4"
 COR_AMARELO <- "#F9A825"
-COR_AZUL <- "#42A5F5"
+COR_AZUL    <- "#42A5F5"
+
+COR_TEXTO   <- "#333333"
+COR_BRANCO  <- "#FFFFFF"
+COR_ESCURO  <- "#1F2136"
 
 
 # 4. TEMA BSLIB
@@ -142,7 +75,7 @@ tema_ocean <- bs_theme(
   version = 5,
   bootswatch = "flatly",
   bg = COR_FUNDO,
-  fg = "#333333",
+  fg = COR_TEXTO,
   primary = COR_ROXO,
   secondary = COR_LARANJA,
   success = COR_VERDE,
@@ -151,158 +84,313 @@ tema_ocean <- bs_theme(
 )
 
 
+# 5. FUNÇÃO AUXILIAR DE TRADUÇÃO
 # ==========================================================
-# UI
+
+tr <- function(texto) {
+  texto
+}
+
+
+# ==========================================================
+# 6. UI — ESTRUTURA PRINCIPAL
 # ==========================================================
 
 ui <- navbarPage(
   
   title = "Raízes Azuis",
   
+  id = "menu_principal",
+  
   theme = tema_ocean,
   
+  collapsible = TRUE,
+  
+  inverse = FALSE,
+  
+  fluid = TRUE,
+  
+  
   # ========================================================
-  # CABEÇALHO — ESTILOS E SELECTOR DE IDIOMAS
+  # 7. CABEÇALHO — CSS E SISTEMA DE TRADUÇÃO
   # ========================================================
   
   header = tagList(
     
     tags$head(
       
+      # SISTEMA DE TRADUÇÃO
+      
+      tags$script(
+        src = "i18n/i18n.js"
+      ),
+      
+      
+      # ====================================================
+      # CSS GERAL
+      # ====================================================
+      
       tags$style(HTML("
 
-        /* SELECTOR DE IDIOMAS */
+      /* ==========================================
+         CONFIGURAÇÃO GERAL
+      ========================================== */
 
-        .idioma-selector {
-          display: flex;
-          justify-content: flex-end;
-          padding: 10px 20px;
-          background-color: #ffffff;
-        }
+      body {
+        background-color: #F5F3F4;
+        color: #333333;
+        font-family: 'Segoe UI', Arial, sans-serif;
+      }
 
-        .idioma-selector .form-group {
-          margin-bottom: 0;
-        }
-
-        .idioma-selector select {
-          background-color: white;
-          color: #333333;
-          font-weight: bold;
-          border-radius: 6px;
-          border: 1px solid #dddddd;
-        }
+      .container-fluid {
+        padding-left: 20px;
+        padding-right: 20px;
+      }
 
 
-        /* NAVBAR */
+      /* ==========================================
+         NAVBAR PRINCIPAL
+      ========================================== */
 
-        .navbar {
-          background-color: #8054A2 !important;
-        }
+      .navbar {
+        background-color: #8054A2 !important;
+        border: none !important;
+        border-radius: 0;
+        margin-bottom: 0;
+      }
 
-        .navbar a,
-        .navbar .navbar-brand {
-          color: white !important;
-          font-weight: bold;
-        }
+      .navbar-brand,
+      .navbar .nav-link,
+      .navbar-nav .nav-link {
+        color: #FFFFFF !important;
+        font-weight: 600;
+      }
 
+      .navbar .nav-link:hover,
+      .navbar .nav-link:focus {
+        background-color: rgba(255,255,255,0.15) !important;
+        color: #FFFFFF !important;
+      }
 
-        /* CONTEÚDO DOS SEPARADORES */
-
-        .tab-content {
-          background: #ffffff;
-          padding: 15px;
-          border-radius: 10px;
-        }
-
-        .nav-tabs > li > a {
-          color: #8054A2;
-          font-weight: bold;
-        }
-
-        .nav-tabs > li.active > a,
-        .nav-tabs > li.active > a:focus,
-        .nav-tabs > li.active > a:hover {
-          background-color: #8054A2 !important;
-          color: white !important;
-        }
+      .navbar .nav-link.active {
+        background-color: #6A438A !important;
+        color: #FFFFFF !important;
+      }
 
 
-        /* VALUE BOXES — KPIs */
+      /* ==========================================
+         SELECTOR DE IDIOMAS
+      ========================================== */
+
+      .idioma-selector {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        padding: 10px 20px;
+        background-color: #FFFFFF;
+      }
+
+      .idioma-selector .form-group {
+        margin-bottom: 0;
+      }
+
+      .idioma-selector select {
+        background-color: #FFFFFF;
+        color: #333333;
+        font-weight: 600;
+        border-radius: 6px;
+        border: 1px solid #DDDDDD;
+        min-width: 150px;
+        cursor: pointer;
+      }
+
+      .idioma-selector select:focus {
+        border-color: #8054A2;
+        box-shadow: 0 0 0 0.2rem rgba(128,84,162,0.15);
+      }
+
+
+      /* ==========================================
+         CONTEÚDO DOS SEPARADORES
+      ========================================== */
+
+      .tab-content {
+        background-color: #FFFFFF;
+        padding: 20px;
+        border-radius: 10px;
+        margin-top: 10px;
+      }
+
+      .nav-tabs .nav-link {
+        color: #8054A2;
+        font-weight: 600;
+      }
+
+      .nav-tabs .nav-link.active {
+        background-color: #8054A2 !important;
+        color: #FFFFFF !important;
+        border-color: #8054A2 !important;
+      }
+
+
+      /* ==========================================
+         CONTAINER DOS KPIs
+      ========================================== */
+
+      .value-box-container {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        width: 100%;
+        margin-top: 15px;
+        margin-bottom: 20px;
+        padding: 10px 0;
+      }
+
+
+     
+/* ==========================================
+   CARTÕES KPI — CORES COMPLETAS
+========================================== */
+
+.kpi-card {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 15px;
+  min-height: 110px;
+  padding: 20px;
+  border-radius: 12px;
+  color: #FFFFFF;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+  transition: transform 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.20);
+}
+
+/* CORES DE FUNDO */
+
+.kpi-roxo {
+  background-color: #8054A2;
+}
+
+.kpi-laranja {
+  background-color: #F77333;
+}
+
+.kpi-verde {
+  background-color: #4BAF9F;
+}
+
+.kpi-azul {
+  background-color: #42A5F5;
+}
+
+.kpi-amarelo {
+  background-color: #C58A00;
+}
+
+/* ÍCONES */
+
+.kpi-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background-color: rgba(255,255,255,0.20);
+  font-size: 23px;
+  color: #FFFFFF;
+}
+
+/* TEXTOS */
+
+.kpi-number {
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #FFFFFF;
+  margin: 0;
+}
+
+.kpi-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #FFFFFF;
+  margin-top: 6px;
+  margin-bottom: 0;
+}
+
+
+/* KPIs — três cartões por linha */
+.value-box-container.kpi-tres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  width: 100%;
+}
+
+@media (max-width: 992px) {
+  .value-box-container.kpi-tres {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 576px) {
+  .value-box-container.kpi-tres {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+      /* ==========================================
+         RESPONSIVIDADE
+      ========================================== */
+
+      @media (max-width: 992px) {
 
         .value-box-container {
-          display: flex;
-          flex-wrap: wrap;
-          justify-content: center;
-          align-items: stretch;
-          gap: 15px;
-          margin-top: 10px;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
-        .value-box {
-          flex: 1 1 180px;
-          max-width: 220px;
-          min-width: 160px;
+      }
 
-          padding: 16px;
-          border-radius: 14px;
-          color: white;
-          font-weight: bold;
-          text-align: center;
+      @media (max-width: 576px) {
 
-          box-shadow: 0 3px 10px rgba(0,0,0,0.15);
-          transition: all 0.25s ease-in-out;
+        .value-box-container {
+          grid-template-columns: 1fr;
         }
 
-        .value-box:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+        .idioma-selector {
+          padding: 8px 12px;
         }
 
-
-        /* CORES DOS KPIs */
-
-        .blue   { background-color: #6a1b9a; }
-        .green  { background-color: #5cd6c7; }
-        .orange { background-color: #f77333; }
-        .yellow { background-color: #f9a825; }
-        .purple { background-color: #004c91; }
-
-
-        /* TEXTO DOS KPIs */
-
-        .value-title {
-          font-size: 13px;
-          margin-top: 6px;
-          opacity: 0.95;
+        .tab-content {
+          padding: 10px;
         }
 
-        .value-number {
-          font-size: 22px;
-          font-weight: 800;
+        .kpi-card {
+          min-height: 90px;
         }
 
-
-        /* RESPONSIVO */
-
-        @media (max-width: 768px) {
-          .value-box {
-            flex: 1 1 45%;
-          }
-        }
-
-        @media (max-width: 480px) {
-          .value-box {
-            flex: 1 1 100%;
-          }
-        }
+      }
 
       "))
       
     ),
     
-    # SELECTOR DE IDIOMAS
+    
+    # ======================================================
+    # 8. SELECTOR DE IDIOMAS
+    # ======================================================
     
     fluidRow(
+      
       column(
         width = 12,
         
@@ -320,10 +408,13 @@ ui <- navbarPage(
             ),
             
             selected = "pt",
-            width = "150px"
+            width = "150px",
+            selectize = FALSE
           )
+          
         )
       )
+      
     )
     
   ),
@@ -335,7 +426,7 @@ ui <- navbarPage(
   
   tabPanel(
     
-    "BASELINE & ENDLINE",
+    "Avaliação Inicial e Final",
     
     sidebarLayout(
       
@@ -1269,13 +1360,13 @@ ui <- navbarPage(
             
           )
           
-        ) # FIM TABSETPANEL
+        ) 
         
-      ) # FIM MAINPANEL
+      )
       
-    ) # FIM SIDEBARLAYOUT
+    )
     
-  ), # FIM BASELINE & ENDLINE
+  ), 
   
   
   # ========================================================
@@ -1383,42 +1474,106 @@ ui <- navbarPage(
             
             br(),
             
-            # KPIs
-            fluidRow(
+            # =================================================
+            # KPIs — INDICADORES GERAIS
+            # =================================================
+            
+            div(
+              class = "value-box-container",
               
-              column(
-                3,
+              # TOTAL DE AMOSTRAGENS
+              div(
+                class = "kpi-card kpi-roxo",
+                
                 div(
-                  class = "value-box blue",
-                  h3(textOutput("kpi_capturas")),
-                  p("Total de Amostragens")
+                  class = "kpi-icon",
+                  icon("clipboard-list")
+                ),
+                
+                div(
+                  class = "kpi-content",
+                  
+                  h3(
+                    class = "kpi-number",
+                    textOutput("kpi_capturas", inline = TRUE)
+                  ),
+                  
+                  p(
+                    class = "kpi-title",
+                    "Total de Amostragens"
+                  )
                 )
               ),
               
-              column(
-                3,
+              # PESO TOTAL
+              div(
+                class = "kpi-card kpi-verde",
+                
                 div(
-                  class = "value-box green",
-                  h3(textOutput("kpi_peso")),
-                  p("Peso Total (Kg)")
+                  class = "kpi-icon",
+                  icon("weight")
+                ),
+                
+                div(
+                  class = "kpi-content",
+                  
+                  h3(
+                    class = "kpi-number",
+                    textOutput("kpi_peso", inline = TRUE)
+                  ),
+                  
+                  p(
+                    class = "kpi-title",
+                    "Peso Total (Kg)"
+                  )
                 )
               ),
               
-              column(
-                3,
+              # ESPÉCIES IDENTIFICADAS
+              div(
+                class = "kpi-card kpi-laranja",
+                
                 div(
-                  class = "value-box orange",
-                  h3(textOutput("kpi_especies")),
-                  p("Espécies Identificadas")
+                  class = "kpi-icon",
+                  icon("fish")
+                ),
+                
+                div(
+                  class = "kpi-content",
+                  
+                  h3(
+                    class = "kpi-number",
+                    textOutput("kpi_especies", inline = TRUE)
+                  ),
+                  
+                  p(
+                    class = "kpi-title",
+                    "Espécies Identificadas"
+                  )
                 )
               ),
               
-              column(
-                3,
+              # PESCADORES
+              div(
+                class = "kpi-card kpi-azul",
+                
                 div(
-                  class = "value-box yellow",
-                  h3(textOutput("kpi_pescadores")),
-                  p("Pescadores")
+                  class = "kpi-icon",
+                  icon("users")
+                ),
+                
+                div(
+                  class = "kpi-content",
+                  
+                  h3(
+                    class = "kpi-number",
+                    textOutput("kpi_pescadores", inline = TRUE)
+                  ),
+                  
+                  p(
+                    class = "kpi-title",
+                    "Pescadores"
+                  )
                 )
               )
               
@@ -1501,7 +1656,56 @@ ui <- navbarPage(
       )
       
     )
+  ),
+  
+  # ============================================================
+  # PRESENÇAS PI
+  # ============================================================
+  
+  tabPanel(
+    title = tr("Presenças CCPS"),
+    
+    tabsetPanel(
+      id = "tabs_presencas_pi",
+      
+      # --------------------------------------------------------
+      # GERAIS
+      # --------------------------------------------------------
+      
+      tabPanel(
+        title = tr("Gerais"),
+        
+        uiOutput("ui_presencas_gerais")
+      ),
+      
+      # --------------------------------------------------------
+      # ACOMPANHAMENTO
+      # --------------------------------------------------------
+      
+      tabPanel(
+        title = tr("Acompanhamento"),
+        
+        uiOutput("ui_presencas_acompanhamento")
+      )
+    )
+  ),   
+  
+  # ==========================================================
+  # PÁGINA 5 - ADMIN
+  # ==========================================================
+  
+  tabPanel(
+    tagList(
+      icon("tools"),
+      "Administração"
+    ),
+    
+    fluidPage(
+      uiOutput("admin_ui")
+    )
   )
+  
+
 )
 
 # ==========================================================
@@ -1509,6 +1713,8 @@ ui <- navbarPage(
 # ==========================================================
 server <- function(input, output, session) {
 
+  
+  
   # ==========================
   # DADOS FILTRADOS
   # ==========================
@@ -1566,38 +1772,79 @@ server <- function(input, output, session) {
   # ========================================================
   # KPI DINÂMICOS
   # ========================================================
+  
+  # ============================================================
+  # KPI — PERFIL DOS PARTICIPANTES
+  # ============================================================
+  
   output$kpi_agencia <- renderUI({
     
     df <- dados()
     
-    # Lista dos distritos/localidades
-    locais <- sort(unique(Baseline_Raizes$Distrito_Localidade))
+    # ==========================================================
+    # TOTAL DE PARTICIPANTES ÚNICOS
+    # ==========================================================
     
-    # Remover NA
-    locais <- locais[!is.na(locais)]
+    total_participantes <- n_distinct(
+      df$ID_MUVA,
+      na.rm = TRUE
+    )
     
-    # ======================================================
-    # TOTAL DE PARTICIPANTES
-    # ======================================================
-    total_participantes <- nrow(df)
+    # ==========================================================
+    # FUNÇÃO AUXILIAR — CARTÃO KPI
+    # ==========================================================
+    
+    criar_kpi <- function(valor, titulo, icone, cor) {
+      
+      div(
+        class = paste("kpi-card", cor),
+        
+        div(
+          class = "kpi-icon",
+          icon(icone)
+        ),
+        
+        div(
+          class = "kpi-content",
+          
+          h3(
+            class = "kpi-number",
+            format(valor, big.mark = " ", scientific = FALSE)
+          ),
+          
+          p(
+            class = "kpi-title",
+            tr(titulo)
+          )
+        )
+      )
+    }
     
     
-    # ======================================================
-    # SE "TODOS" ESTIVER SELECIONADO
-    # ======================================================
+    # ==========================================================
+    # SE TODOS OS DISTRITOS ESTIVEREM SELECCIONADOS
+    # ==========================================================
+    
     if (input$filtro_local == "Todos") {
       
-      # Totais por distrito/localidade
       totais_local <- Baseline_Raizes %>%
+        
         group_by(Distrito_Localidade) %>%
+        
         summarise(
-          Total = n(),
+          Total = n_distinct(ID_MUVA, na.rm = TRUE),
           .groups = "drop"
         ) %>%
-        filter(!is.na(Distrito_Localidade)) %>%
+        
+        filter(
+          !is.na(Distrito_Localidade)
+        ) %>%
+        
         arrange(Distrito_Localidade)
       
-      # Primeiro local
+      
+      # PRIMEIRO LOCAL
+      
       total_1 <- if (nrow(totais_local) >= 1) {
         totais_local$Total[1]
       } else {
@@ -1610,7 +1857,9 @@ server <- function(input, output, session) {
         "Local 1"
       }
       
-      # Segundo local
+      
+      # SEGUNDO LOCAL
+      
       total_2 <- if (nrow(totais_local) >= 2) {
         totais_local$Total[2]
       } else {
@@ -1623,107 +1872,104 @@ server <- function(input, output, session) {
         "Local 2"
       }
       
+      
+      # ========================================================
+      # APRESENTAÇÃO DOS KPIs
+      # ========================================================
+      
       div(
         class = "value-box-container",
         
-        div(
-          class = "value-box green",
-          span(
-            class = "value-number",
-            total_participantes
-          ),
-          span(
-            class = "value-title",
-            "Participantes"
-          )
+        criar_kpi(
+          total_participantes,
+          "Participantes",
+          "users",
+          "kpi-verde"
         ),
         
-        div(
-          class = "value-box purple",
-          span(
-            class = "value-number",
-            total_1
-          ),
-          span(
-            class = "value-title",
-            nome_1
-          )
+        criar_kpi(
+          total_1,
+          nome_1,
+          "map-marker-alt",
+          "kpi-roxo"
         ),
         
-        div(
-          class = "value-box yellow",
-          span(
-            class = "value-number",
-            total_2
-          ),
-          span(
-            class = "value-title",
-            nome_2
-          )
+        criar_kpi(
+          total_2,
+          nome_2,
+          "map-marker-alt",
+          "kpi-laranja"
         )
+        
       )
+      
       
     } else {
       
-      # ====================================================
-      # DISTRITO/LOCALIDADE SELECIONADO
-      # ====================================================
+      # ========================================================
+      # DISTRITO/LOCALIDADE SELECCIONADO
+      # ========================================================
       
       feminino <- df %>%
+        
         filter(
           !is.na(Sexo),
           str_to_upper(str_squish(Sexo)) == "FEMININO"
         ) %>%
-        nrow()
+        
+        summarise(
+          Total = n_distinct(ID_MUVA, na.rm = TRUE)
+        ) %>%
+        
+        pull(Total)
+      
       
       masculino <- df %>%
+        
         filter(
           !is.na(Sexo),
           str_to_upper(str_squish(Sexo)) == "MASCULINO"
         ) %>%
-        nrow()
+        
+        summarise(
+          Total = n_distinct(ID_MUVA, na.rm = TRUE)
+        ) %>%
+        
+        pull(Total)
       
+      
+      # ========================================================
+      # APRESENTAÇÃO DOS KPIs
+      # ========================================================
       
       div(
         class = "value-box-container",
         
-        div(
-          class = "value-box green",
-          span(
-            class = "value-number",
-            total_participantes
-          ),
-          span(
-            class = "value-title",
-            input$filtro_local
-          )
+        criar_kpi(
+          total_participantes,
+          input$filtro_local,
+          "users",
+          "kpi-verde"
         ),
         
-        div(
-          class = "value-box blue",
-          span(
-            class = "value-number",
-            feminino
-          ),
-          span(
-            class = "value-title",
-            "Feminino"
-          )
+        criar_kpi(
+          feminino,
+          "Feminino",
+          "venus",
+          "kpi-roxo"
         ),
         
-        div(
-          class = "value-box orange",
-          span(
-            class = "value-number",
-            masculino
-          ),
-          span(
-            class = "value-title",
-            "Masculino"
-          )
+        criar_kpi(
+          masculino,
+          "Masculino",
+          "mars",
+          "kpi-laranja"
         )
+        
       )
+      
     }
+    
   })
   
   # ========================================================
@@ -10947,6 +11193,1716 @@ uma organização? (professional/negócio, escola, político, organização comu
          plot_bgcolor = "#f5f3f4",
          margin = list(l = 150, r = 50, b = 60, t = 70)
        )
+   })
+   
+   ######################## PRESENCAS CCPS
+   
+   
+   # ============================================================
+   # 8. PRESENÇAS PI
+   # ============================================================
+   
+   
+   # ------------------------------------------------------------
+   # 8.1 BASE REACTIVA
+   # ------------------------------------------------------------
+   
+   base_presencas <- reactive({
+     Presencas_PI
+   })
+   
+   
+   # ============================================================
+   # 8.2 FUNÇÕES AUXILIARES
+   # ============================================================
+   
+   
+   # ------------------------------------------------------------
+   # IDENTIFICAR E ORDENAR AS SESSÕES
+   # ------------------------------------------------------------
+   
+   colunas_sessoes <- function(df) {
+     
+     nomes <- names(df)
+     
+     padrao <- stringr::str_detect(
+       stringr::str_trim(nomes),
+       stringr::regex(
+         "^sess[aã]o[ _.-]*[0-9]+$",
+         ignore_case = TRUE
+       )
+     )
+     
+     sessoes <- nomes[padrao]
+     
+     if (length(sessoes) > 0) {
+       
+       numeros <- as.integer(
+         stringr::str_extract(sessoes, "[0-9]+")
+       )
+       
+       sessoes <- sessoes[order(numeros)]
+     }
+     
+     sessoes
+   }
+   
+   
+   # ------------------------------------------------------------
+   # NORMALIZAR PRESENÇAS
+   # ------------------------------------------------------------
+   
+   normalizar_presenca <- function(x) {
+     
+     x <- stringr::str_to_lower(
+       stringr::str_trim(as.character(x))
+     )
+     
+     dplyr::case_when(
+       
+       x %in% c("presente", "sim", "p", "1", "yes") ~ "Presente",
+       
+       x %in% c("ausente", "não", "nao", "a", "0", "no") ~ "Ausente",
+       
+       TRUE ~ NA_character_
+     )
+   }
+   
+   
+   # ------------------------------------------------------------
+   # CALCULAR PRESENÇAS, FALTAS E ESTADO
+   # ------------------------------------------------------------
+   
+   calcular_presencas <- function(df, sessoes) {
+     
+     if (nrow(df) == 0) {
+       
+       return(
+         df %>%
+           mutate(
+             Total_Presencas = integer(),
+             Total_Faltas = integer(),
+             Estado = character()
+           )
+       )
+     }
+     
+     if (length(sessoes) == 0) {
+       
+       return(
+         df %>%
+           mutate(
+             Total_Presencas = 0L,
+             Total_Faltas = 0L,
+             Estado = "Em acompanhamento"
+           )
+       )
+     }
+     
+     df %>%
+       mutate(
+         across(
+           all_of(sessoes),
+           normalizar_presenca
+         ),
+         
+         Total_Presencas = rowSums(
+           across(
+             all_of(sessoes),
+             ~ .x == "Presente"
+           ),
+           na.rm = TRUE
+         ),
+         
+         Total_Faltas = rowSums(
+           across(
+             all_of(sessoes),
+             ~ .x == "Ausente"
+           ),
+           na.rm = TRUE
+         ),
+         
+         Estado = case_when(
+           
+           Total_Presencas >= 8 ~ "Concluído",
+           
+           Total_Faltas > 4 ~ "Desistente",
+           
+           TRUE ~ "Em acompanhamento"
+         )
+       )
+   }
+   
+   
+   # ------------------------------------------------------------
+   # FUNÇÃO VISUAL DOS KPIs
+   # ------------------------------------------------------------
+   
+   criar_kpi_pi <- function(valor, titulo, icone, cor) {
+     
+     div(
+       class = paste("kpi-card", cor),
+       
+       div(
+         class = "kpi-icon",
+         icon(icone)
+       ),
+       
+       div(
+         class = "kpi-content",
+         
+         h3(
+           class = "kpi-number",
+           format(
+             valor,
+             big.mark = " ",
+             scientific = FALSE
+           )
+         ),
+         
+         p(
+           class = "kpi-title",
+           tr(titulo)
+         )
+       )
+     )
+   }
+   
+   
+   # ============================================================
+   # 8.3 PRESENÇAS PI — GERAIS
+   # ============================================================
+   
+   
+   # ------------------------------------------------------------
+   # 8.3.1 INTERFACE GERAL
+   # ------------------------------------------------------------
+   
+   output$ui_presencas_gerais <- renderUI({
+     
+     df <- base_presencas()
+     
+     if (!nrow(df)) {
+       
+       distritos <- character()
+       comunidades <- character()
+       facilitadores <- character()
+       
+     } else {
+       
+       distritos <- if ("Local" %in% names(df)) {
+         sort(unique(na.omit(df$Local)))
+       } else {
+         character()
+       }
+       
+       comunidades <- if ("Comunidade" %in% names(df)) {
+         sort(unique(na.omit(df$Comunidade)))
+       } else {
+         character()
+       }
+       
+       facilitadores <- if ("Facilitadores" %in% names(df)) {
+         sort(unique(na.omit(df$Facilitadores)))
+       } else {
+         character()
+       }
+     }
+     
+     tagList(
+       
+       # FILTROS
+       
+       fluidRow(
+         
+         column(
+           width = 4,
+           
+           selectInput(
+             "filtro_distrito_gerais",
+             tr("Distrito"),
+             choices = c(
+               tr("Todos"),
+               distritos
+             ),
+             selected = tr("Todos")
+           )
+         ),
+         
+         column(
+           width = 4,
+           
+           selectInput(
+             "filtro_comunidade_gerais",
+             tr("Comunidade"),
+             choices = c(
+               tr("Todas"),
+               comunidades
+             ),
+             selected = tr("Todas")
+           )
+         ),
+         
+         column(
+           width = 4,
+           
+           selectInput(
+             "filtro_facilitador_gerais",
+             tr("Facilitador"),
+             choices = c(
+               tr("Todos"),
+               facilitadores
+             ),
+             selected = tr("Todos")
+           )
+         )
+       ),
+       
+       br(),
+       
+       # INDICADORES KPI
+       
+       div(
+         class = "value-box-container kpi-tres",
+         
+         uiOutput("kpi_concluintes_pi"),
+         
+         uiOutput("kpi_mulheres_pi"),
+         
+         uiOutput("kpi_homens_pi")
+       ),
+       
+       br(),
+       
+       # RESUMO
+       
+       fluidRow(
+         
+         column(
+           width = 12,
+           
+           div(
+             class = "painel",
+             uiOutput("resumo_presencas_pi")
+           )
+         )
+       ),
+       
+       br(),
+       
+       # GRÁFICOS
+       
+       fluidRow(
+         
+         column(
+           width = 6,
+           
+           div(
+             class = "painel",
+             
+             h4(
+               class = "subtitulo",
+               tr("Presenças por sessão")
+             ),
+             
+             plotlyOutput(
+               "grafico_presencas_sessao_pi",
+               height = "380px"
+             )
+           )
+         ),
+         
+         column(
+           width = 6,
+           
+           div(
+             class = "painel",
+             
+             h4(
+               class = "subtitulo",
+               tr("Participação por sexo")
+             ),
+             
+             plotlyOutput(
+               "grafico_participacao_sexo_pi",
+               height = "380px"
+             )
+           )
+         )
+       ),
+       
+       br(),
+       
+       # DOWNLOAD
+       
+       fluidRow(
+         
+         column(
+           width = 12,
+           
+           div(
+             style = "text-align:right; margin-bottom:15px;",
+             
+             downloadButton(
+               "download_presencas_gerais",
+               tr("Descarregar Excel")
+             )
+           )
+         )
+       )
+     )
+   })
+   
+   
+   # ------------------------------------------------------------
+   # 8.3.2 FILTROS — GERAIS
+   # ------------------------------------------------------------
+   
+   dados_presencas_gerais <- reactive({
+     
+     df <- base_presencas()
+     
+     req(
+       input$filtro_distrito_gerais,
+       input$filtro_comunidade_gerais,
+       input$filtro_facilitador_gerais
+     )
+     
+     if (input$filtro_distrito_gerais != tr("Todos")) {
+       
+       df <- df %>%
+         filter(Local == input$filtro_distrito_gerais)
+     }
+     
+     if (input$filtro_comunidade_gerais != tr("Todas")) {
+       
+       df <- df %>%
+         filter(Comunidade == input$filtro_comunidade_gerais)
+     }
+     
+     if (input$filtro_facilitador_gerais != tr("Todos")) {
+       
+       df <- df %>%
+         filter(Facilitadores == input$filtro_facilitador_gerais)
+     }
+     
+     sessoes <- colunas_sessoes(df)
+     
+     calcular_presencas(df, sessoes)
+   })
+   
+   
+   # ------------------------------------------------------------
+   # 8.3.3 KPI — CONCLUINTES
+   # ------------------------------------------------------------
+   
+   output$kpi_concluintes_pi <- renderUI({
+     
+     df <- dados_presencas_gerais()
+     
+     total <- sum(
+       df$Total_Presencas >= 8,
+       na.rm = TRUE
+     )
+     
+     criar_kpi_pi(
+       valor = total,
+       titulo = "Participantes concluintes",
+       icone = "graduation-cap",
+       cor = "kpi-verde"
+     )
+   })
+   
+   
+   # ------------------------------------------------------------
+   # 8.3.4 KPI — MULHERES CONCLUINTES
+   # ------------------------------------------------------------
+   
+   output$kpi_mulheres_pi <- renderUI({
+     
+     df <- dados_presencas_gerais()
+     
+     total <- df %>%
+       filter(
+         stringr::str_to_lower(
+           stringr::str_trim(as.character(Sexo))
+         ) %in% c("feminino", "f")
+       ) %>%
+       summarise(
+         total = sum(
+           Total_Presencas >= 8,
+           na.rm = TRUE
+         )
+       ) %>%
+       pull(total)
+     
+     criar_kpi_pi(
+       valor = total,
+       titulo = "Mulheres concluintes",
+       icone = "venus",
+       cor = "kpi-roxo"
+     )
+   })
+   
+   
+   # ------------------------------------------------------------
+   # 8.3.5 KPI — HOMENS CONCLUINTES
+   # ------------------------------------------------------------
+   
+   output$kpi_homens_pi <- renderUI({
+     
+     df <- dados_presencas_gerais()
+     
+     total <- df %>%
+       filter(
+         stringr::str_to_lower(
+           stringr::str_trim(as.character(Sexo))
+         ) %in% c("masculino", "m")
+       ) %>%
+       summarise(
+         total = sum(
+           Total_Presencas >= 8,
+           na.rm = TRUE
+         )
+       ) %>%
+       pull(total)
+     
+     criar_kpi_pi(
+       valor = total,
+       titulo = "Homens concluintes",
+       icone = "mars",
+       cor = "kpi-laranja"
+     )
+   })
+   
+   
+   # ------------------------------------------------------------
+   # 8.3.6 RESUMO DA CONCLUSÃO
+   # ------------------------------------------------------------
+   
+   output$resumo_presencas_pi <- renderUI({
+     
+     df <- dados_presencas_gerais()
+     
+     sessoes <- colunas_sessoes(df)
+     
+     total_sessoes <- length(sessoes)
+     
+     criterio <- 8
+     
+     concluintes_df <- df %>%
+       filter(Total_Presencas >= criterio)
+     
+     concluintes <- nrow(concluintes_df)
+     
+     mulheres <- sum(
+       stringr::str_to_lower(
+         stringr::str_trim(as.character(concluintes_df$Sexo))
+       ) %in% c("feminino", "f"),
+       na.rm = TRUE
+     )
+     
+     homens <- sum(
+       stringr::str_to_lower(
+         stringr::str_trim(as.character(concluintes_df$Sexo))
+       ) %in% c("masculino", "m"),
+       na.rm = TRUE
+     )
+     
+     texto_resumo <- paste0(
+       "Considerando o critério de conclusão de pelo menos ",
+       criterio,
+       " das ",
+       total_sessoes,
+       " sessões, foram identificados ",
+       format(concluintes, big.mark = " "),
+       " participantes concluintes (",
+       format(mulheres, big.mark = " "),
+       " mulheres e ",
+       format(homens, big.mark = " "),
+       " homens)."
+     )
+     
+     div(
+       class = "alert",
+       
+       style = paste0(
+         "background-color:", COR_FUNDO,
+         "; border-left: 5px solid ", COR_ROXO,
+         "; color:#333333;"
+       ),
+       
+       tags$h4(
+         tr("Resumo da conclusão"),
+         style = paste0(
+           "color:", COR_ROXO,
+           "; font-weight:700;"
+         )
+       ),
+       
+       tags$p(texto_resumo)
+     )
+   })
+   
+   
+   # ============================================================
+   # 8.3.7 GRÁFICO — PRESENÇAS POR SESSÃO E SEXO
+   # ============================================================
+   
+   output$grafico_presencas_sessao_pi <- renderPlotly({
+     
+     df <- dados_presencas_gerais()
+     
+     sessoes <- colunas_sessoes(df)
+     
+     shiny::validate(
+       
+       shiny::need(
+         nrow(df) > 0,
+         "Sem dados disponíveis para os filtros seleccionados."
+       ),
+       
+       shiny::need(
+         length(sessoes) > 0,
+         "Não existem sessões disponíveis."
+       ),
+       
+       shiny::need(
+         "Sexo" %in% names(df),
+         "A coluna Sexo não existe na base."
+       )
+     )
+     
+     # PREPARAR SEXO
+     
+     df <- df %>%
+       mutate(
+         
+         Sexo = stringr::str_to_lower(
+           stringr::str_trim(as.character(Sexo))
+         ),
+         
+         Sexo = dplyr::case_when(
+           
+           Sexo %in% c("feminino", "female", "f", "mulher") ~ "Feminino",
+           
+           Sexo %in% c("masculino", "male", "m", "homem") ~ "Masculino",
+           
+           TRUE ~ NA_character_
+         )
+       ) %>%
+       filter(!is.na(Sexo))
+     
+     shiny::validate(
+       shiny::need(
+         nrow(df) > 0,
+         "Não existem registos de sexo válidos."
+       )
+     )
+     
+     # TRANSFORMAR PARA FORMATO LONGO
+     
+     dados_longos <- df %>%
+       select(Sexo, all_of(sessoes)) %>%
+       tidyr::pivot_longer(
+         cols = all_of(sessoes),
+         names_to = "Sessao",
+         values_to = "Presenca"
+       ) %>%
+       mutate(
+         Presenca = normalizar_presenca(Presenca)
+       ) %>%
+       filter(Presenca == "Presente") %>%
+       count(Sessao, Sexo, name = "Total")
+     
+     # COMPLETAR SESSÕES E SEXOS
+     
+     dados_longos <- dados_longos %>%
+       tidyr::complete(
+         Sessao = sessoes,
+         Sexo = c("Feminino", "Masculino"),
+         fill = list(Total = 0)
+       ) %>%
+       mutate(
+         Sessao = factor(
+           Sessao,
+           levels = sessoes
+         ),
+         
+         Sexo = factor(
+           Sexo,
+           levels = c("Feminino", "Masculino")
+         )
+       ) %>%
+       arrange(Sessao, Sexo)
+     
+     # TOTAL POR SESSÃO
+     
+     totais <- dados_longos %>%
+       group_by(Sessao) %>%
+       summarise(
+         Total_Geral = sum(Total),
+         .groups = "drop"
+       )
+     
+     limite_y <- max(
+       totais$Total_Geral,
+       na.rm = TRUE
+     )
+     
+     if (!is.finite(limite_y) || limite_y <= 0) {
+       limite_y <- 1
+     }
+     
+     # GRÁFICO
+     
+     grafico <- plotly::plot_ly(
+       
+       data = dados_longos,
+       
+       x = ~Sessao,
+       y = ~Total,
+       
+       color = ~Sexo,
+       
+       colors = c(
+         "Feminino" = "#8054A2",
+         "Masculino" = "#F77333"
+       ),
+       
+       type = "bar",
+       
+       text = ~ifelse(Total > 0, Total, ""),
+       textposition = "inside",
+       
+       textfont = list(
+         color = "#FFFFFF",
+         size = 12
+       ),
+       
+       hovertemplate = paste0(
+         "Sessão: %{x}<br>",
+         "Sexo: %{fullData.name}<br>",
+         "Presenças: %{y}<extra></extra>"
+       )
+     )
+     
+     # TOTAIS ACIMA DAS BARRAS
+     
+     grafico <- plotly::add_trace(
+       
+       grafico,
+       
+       data = totais,
+       
+       x = ~Sessao,
+       y = ~Total_Geral,
+       
+       type = "scatter",
+       mode = "text",
+       
+       text = ~ifelse(Total_Geral > 0, Total_Geral, ""),
+       
+       textposition = "top center",
+       
+       textfont = list(
+         color = "#1F2136",
+         size = 13
+       ),
+       
+       showlegend = FALSE,
+       inherit = FALSE,
+       hoverinfo = "skip"
+     )
+     
+     # LAYOUT
+     
+     grafico <- plotly::layout(
+       
+       grafico,
+       
+       barmode = "stack",
+       
+       paper_bgcolor = "#F5F3F4",
+       plot_bgcolor = "#F5F3F4",
+       
+       margin = list(
+         t = 45,
+         b = 85,
+         l = 60,
+         r = 25
+       ),
+       
+       xaxis = list(
+         title = "",
+         tickangle = -30,
+         categoryorder = "array",
+         categoryarray = sessoes
+       ),
+       
+       yaxis = list(
+         title = "Número de presenças",
+         rangemode = "tozero",
+         range = c(0, limite_y * 1.18)
+       ),
+       
+       legend = list(
+         title = list(text = "Sexo"),
+         orientation = "h",
+         x = 0.3,
+         y = -0.25
+       )
+     )
+     
+     plotly::config(
+       grafico,
+       displayModeBar = TRUE,
+       displaylogo = FALSE,
+       responsive = TRUE
+     )
+   })
+   
+   
+   # ============================================================
+   # 8.3.8 GRÁFICO — PARTICIPAÇÃO POR SEXO
+   # ============================================================
+   
+   output$grafico_participacao_sexo_pi <- renderPlotly({
+     
+     df <- dados_presencas_gerais()
+     
+     sessoes <- colunas_sessoes(df)
+     
+     shiny::validate(
+       
+       shiny::need(
+         nrow(df) > 0,
+         "Sem dados disponíveis para os filtros seleccionados."
+       ),
+       
+       shiny::need(
+         length(sessoes) > 0,
+         "Não existem sessões disponíveis."
+       ),
+       
+       shiny::need(
+         "Sexo" %in% names(df),
+         "A coluna Sexo não existe na base."
+       )
+     )
+     
+     # PREPARAR SEXO
+     
+     df <- df %>%
+       mutate(
+         
+         Sexo = stringr::str_to_lower(
+           stringr::str_trim(as.character(Sexo))
+         ),
+         
+         Sexo = dplyr::case_when(
+           
+           Sexo %in% c("feminino", "female", "f", "mulher") ~ "Feminino",
+           
+           Sexo %in% c("masculino", "male", "m", "homem") ~ "Masculino",
+           
+           TRUE ~ NA_character_
+         )
+       ) %>%
+       filter(!is.na(Sexo))
+     
+     shiny::validate(
+       shiny::need(
+         nrow(df) > 0,
+         "Não existem registos de sexo válidos."
+       )
+     )
+     
+     # TOTAL POR SEXO
+     
+     previstos <- df %>%
+       count(Sexo, name = "Total_Previsto")
+     
+     # PRESENÇAS POR SESSÃO
+     
+     dados_longos <- df %>%
+       select(Sexo, all_of(sessoes)) %>%
+       tidyr::pivot_longer(
+         cols = all_of(sessoes),
+         names_to = "Sessao",
+         values_to = "Presenca"
+       ) %>%
+       mutate(
+         Presenca = normalizar_presenca(Presenca)
+       ) %>%
+       filter(Presenca == "Presente") %>%
+       count(Sessao, Sexo, name = "Total_Presente")
+     
+     # CALCULAR PERCENTAGEM
+     
+     dados_longos <- dados_longos %>%
+       tidyr::complete(
+         Sessao = sessoes,
+         Sexo = c("Feminino", "Masculino"),
+         fill = list(Total_Presente = 0)
+       ) %>%
+       left_join(
+         previstos,
+         by = "Sexo"
+       ) %>%
+       mutate(
+         
+         Percentagem = dplyr::if_else(
+           !is.na(Total_Previsto) & Total_Previsto > 0,
+           Total_Presente / Total_Previsto * 100,
+           0
+         ),
+         
+         Percentagem = round(Percentagem, 1),
+         
+         Sessao = factor(
+           Sessao,
+           levels = sessoes
+         )
+       ) %>%
+       arrange(Sessao)
+     
+     # SEPARAR SEXOS
+     
+     dados_feminino <- dados_longos %>%
+       filter(Sexo == "Feminino")
+     
+     dados_masculino <- dados_longos %>%
+       filter(Sexo == "Masculino")
+     
+     grafico <- plotly::plot_ly()
+     
+     # LINHA FEMININA
+     
+     if (nrow(dados_feminino) > 0) {
+       
+       grafico <- plotly::add_trace(
+         
+         grafico,
+         
+         data = dados_feminino,
+         
+         x = ~Sessao,
+         y = ~Percentagem,
+         
+         type = "scatter",
+         mode = "lines+markers+text",
+         
+         name = "Feminino",
+         
+         line = list(
+           color = "#8054A2",
+           width = 3
+         ),
+         
+         marker = list(
+           color = "#8054A2",
+           size = 9
+         ),
+         
+         text = ~paste0(Percentagem, "%"),
+         textposition = "top center",
+         
+         textfont = list(
+           color = "#8054A2",
+           size = 11
+         ),
+         
+         hovertemplate = paste0(
+           "Sessão: %{x}<br>",
+           "Sexo: Feminino<br>",
+           "Participação: %{y:.1f}%<extra></extra>"
+         )
+       )
+     }
+     
+     # LINHA MASCULINA
+     
+     if (nrow(dados_masculino) > 0) {
+       
+       grafico <- plotly::add_trace(
+         
+         grafico,
+         
+         data = dados_masculino,
+         
+         x = ~Sessao,
+         y = ~Percentagem,
+         
+         type = "scatter",
+         mode = "lines+markers+text",
+         
+         name = "Masculino",
+         
+         line = list(
+           color = "#F77333",
+           width = 3
+         ),
+         
+         marker = list(
+           color = "#F77333",
+           size = 9
+         ),
+         
+         text = ~paste0(Percentagem, "%"),
+         textposition = "bottom center",
+         
+         textfont = list(
+           color = "#F77333",
+           size = 11
+         ),
+         
+         hovertemplate = paste0(
+           "Sessão: %{x}<br>",
+           "Sexo: Masculino<br>",
+           "Participação: %{y:.1f}%<extra></extra>"
+         )
+       )
+     }
+     
+     # LAYOUT
+     
+     grafico <- plotly::layout(
+       
+       grafico,
+       
+       paper_bgcolor = "#F5F3F4",
+       plot_bgcolor = "#F5F3F4",
+       
+       margin = list(
+         t = 45,
+         b = 85,
+         l = 60,
+         r = 25
+       ),
+       
+       xaxis = list(
+         title = "",
+         tickangle = -30,
+         categoryorder = "array",
+         categoryarray = sessoes
+       ),
+       
+       yaxis = list(
+         title = "Participação (%)",
+         range = c(0, 110),
+         ticksuffix = "%",
+         rangemode = "tozero"
+       ),
+       
+       legend = list(
+         title = list(text = "Sexo"),
+         orientation = "h",
+         x = 0.3,
+         y = -0.25
+       ),
+       
+       hoverlabel = list(
+         bgcolor = "white",
+         font = list(
+           color = "#1F2136"
+         )
+       )
+     )
+     
+     plotly::config(
+       grafico,
+       displayModeBar = TRUE,
+       displaylogo = FALSE,
+       responsive = TRUE
+     )
+   })
+   
+   
+   # ------------------------------------------------------------
+   # 8.3.9 DOWNLOAD — GERAIS
+   # ------------------------------------------------------------
+   
+   output$download_presencas_gerais <- downloadHandler(
+     
+     filename = function() {
+       
+       paste0(
+         "Presencas_PI_Gerais_",
+         Sys.Date(),
+         ".xlsx"
+       )
+     },
+     
+     content = function(file) {
+       
+       df <- dados_presencas_gerais()
+       
+       openxlsx::write.xlsx(
+         df,
+         file,
+         overwrite = TRUE
+       )
+     }
+   )
+   
+   
+   # ============================================================
+   # 8.4 PRESENÇAS PI — ACOMPANHAMENTO
+   # ============================================================
+   
+   
+   # ------------------------------------------------------------
+   # 8.4.1 INTERFACE — ACOMPANHAMENTO
+   # ------------------------------------------------------------
+   
+   output$ui_presencas_acompanhamento <- renderUI({
+     
+     df <- base_presencas()
+     
+     if (!nrow(df)) {
+       
+       distritos <- character()
+       comunidades <- character()
+       facilitadores <- character()
+       
+     } else {
+       
+       distritos <- sort(unique(na.omit(df$Local)))
+       comunidades <- sort(unique(na.omit(df$Comunidade)))
+       facilitadores <- sort(unique(na.omit(df$Facilitadores)))
+     }
+     
+     tagList(
+       
+       # FILTROS
+       
+       fluidRow(
+         
+         column(
+           4,
+           
+           selectInput(
+             "filtro_distrito_acomp",
+             tr("Distrito"),
+             choices = c(
+               tr("Todos"),
+               distritos
+             ),
+             selected = tr("Todos")
+           )
+         ),
+         
+         column(
+           4,
+           
+           selectInput(
+             "filtro_comunidade_acomp",
+             tr("Comunidade"),
+             choices = c(
+               tr("Todas"),
+               comunidades
+             ),
+             selected = tr("Todas")
+           )
+         ),
+         
+         column(
+           4,
+           
+           selectInput(
+             "filtro_facilitador_acomp",
+             tr("Facilitador"),
+             choices = c(
+               tr("Todos"),
+               facilitadores
+             ),
+             selected = tr("Todos")
+           )
+         )
+       ),
+       
+       br(),
+       
+       # KPIs
+       
+       div(
+         class = "value-box-container kpi-tres",
+         
+         uiOutput("kpi_total_acomp"),
+         
+         uiOutput("kpi_concluintes_acomp"),
+         
+         uiOutput("kpi_desistentes_acomp")
+       ),
+       
+       br(),
+       
+       # GRÁFICO
+       
+       fluidRow(
+         
+         column(
+           12,
+           
+           withSpinner(
+             plotlyOutput(
+               "grafico_acompanhamento_sessoes",
+               height = "380px"
+             )
+           )
+         )
+       ),
+       
+       br(),
+       
+       # TABELA
+       
+       fluidRow(
+         
+         column(
+           12,
+           DTOutput("tabela_acompanhamento_pi")
+         )
+       ),
+       
+       br(),
+       
+       # DOWNLOAD
+       
+       fluidRow(
+         
+         column(
+           12,
+           
+           downloadButton(
+             "download_acompanhamento_pi",
+             tr("Descarregar Excel")
+           )
+         )
+       )
+     )
+   })
+   
+   
+   # ------------------------------------------------------------
+   # 8.4.2 FILTROS — ACOMPANHAMENTO
+   # ------------------------------------------------------------
+   
+   dados_presencas_acomp <- reactive({
+     
+     df <- base_presencas()
+     
+     req(
+       input$filtro_distrito_acomp,
+       input$filtro_comunidade_acomp,
+       input$filtro_facilitador_acomp
+     )
+     
+     if (input$filtro_distrito_acomp != tr("Todos")) {
+       
+       df <- df %>%
+         filter(Local == input$filtro_distrito_acomp)
+     }
+     
+     if (input$filtro_comunidade_acomp != tr("Todas")) {
+       
+       df <- df %>%
+         filter(Comunidade == input$filtro_comunidade_acomp)
+     }
+     
+     if (input$filtro_facilitador_acomp != tr("Todos")) {
+       
+       df <- df %>%
+         filter(Facilitadores == input$filtro_facilitador_acomp)
+     }
+     
+     sessoes <- colunas_sessoes(df)
+     
+     calcular_presencas(df, sessoes)
+   })
+   
+   
+   # ------------------------------------------------------------
+   # 8.4.3 KPI — TOTAL DE PARTICIPANTES
+   # ------------------------------------------------------------
+   
+   output$kpi_total_acomp <- renderUI({
+     
+     df <- dados_presencas_acomp()
+     
+     total <- nrow(df)
+     
+     criar_kpi_pi(
+       valor = total,
+       titulo = "Total de participantes",
+       icone = "users",
+       cor = "kpi-azul"
+     )
+   })
+   
+   
+   # ------------------------------------------------------------
+   # 8.4.4 KPI — CONCLUINTES
+   # ------------------------------------------------------------
+   
+   output$kpi_concluintes_acomp <- renderUI({
+     
+     df <- dados_presencas_acomp()
+     
+     total <- sum(
+       df$Total_Presencas >= 8,
+       na.rm = TRUE
+     )
+     
+     criar_kpi_pi(
+       valor = total,
+       titulo = "Concluintes",
+       icone = "check-circle",
+       cor = "kpi-verde"
+     )
+   })
+   
+   
+   # ------------------------------------------------------------
+   # 8.4.5 KPI — DESISTENTES
+   # ------------------------------------------------------------
+   
+   output$kpi_desistentes_acomp <- renderUI({
+     
+     df <- dados_presencas_acomp()
+     
+     total <- sum(
+       df$Total_Faltas > 4,
+       na.rm = TRUE
+     )
+     
+     criar_kpi_pi(
+       valor = total,
+       titulo = "Desistentes",
+       icone = "user-times",
+       cor = "kpi-laranja"
+     )
+   })
+   
+   
+   # ============================================================
+   # 8.4.6 GRÁFICO — ACOMPANHAMENTO POR SESSÃO
+   # ============================================================
+   
+   
+   output$grafico_acompanhamento_sessoes <- renderPlotly({
+     
+     df <- dados_presencas_acomp()
+     
+     sessoes <- colunas_sessoes(df)
+     
+     shiny::validate(
+       
+       shiny::need(
+         nrow(df) > 0,
+         "Sem dados disponíveis para os filtros seleccionados."
+       ),
+       
+       shiny::need(
+         length(sessoes) > 0,
+         "Não existem sessões disponíveis."
+       )
+     )
+     
+     # ----------------------------------------------------------
+     # PREPARAR DADOS
+     # ----------------------------------------------------------
+     
+     dados_longos <- df %>%
+       select(all_of(sessoes)) %>%
+       mutate(
+         Participante = row_number()
+       ) %>%
+       tidyr::pivot_longer(
+         cols = all_of(sessoes),
+         names_to = "Sessao",
+         values_to = "Presenca"
+       ) %>%
+       mutate(
+         Presenca = normalizar_presenca(Presenca)
+       ) %>%
+       filter(!is.na(Presenca)) %>%
+       count(Sessao, Presenca, name = "Total") %>%
+       tidyr::complete(
+         Sessao = sessoes,
+         Presenca = c("Presente", "Ausente"),
+         fill = list(Total = 0)
+       ) %>%
+       mutate(
+         Sessao = factor(
+           Sessao,
+           levels = sessoes
+         ),
+         
+         Presenca = factor(
+           Presenca,
+           levels = c("Presente", "Ausente")
+         ),
+         
+         # Valores a apresentar nas barras
+         Rotulo = ifelse(
+           Total > 0,
+           as.character(Total),
+           ""
+         )
+       )
+     
+     # ----------------------------------------------------------
+     # GRÁFICO DE BARRAS EMPILHADAS
+     # ----------------------------------------------------------
+     
+     grafico <- plotly::plot_ly(
+       
+       data = dados_longos,
+       
+       x = ~Sessao,
+       y = ~Total,
+       
+       color = ~Presenca,
+       
+       colors = c(
+         "Presente" = "#69C7BE",
+         "Ausente" = "#F77333"
+       ),
+       
+       type = "bar",
+       
+       # VALORES NAS BARRAS
+       text = ~Rotulo,
+       texttemplate = "%{text}",
+       textposition = "inside",
+       
+       insidetextfont = list(
+         color = "#FFFFFF",
+         size = 13,
+         family = "Arial",
+         weight = 700
+       ),
+       
+       textangle = 0,
+       
+       hovertemplate = paste0(
+         "Sessão: %{x}<br>",
+         "Estado: %{fullData.name}<br>",
+         "Participantes: %{y}<extra></extra>"
+       )
+     )
+     
+     # ----------------------------------------------------------
+     # LAYOUT FINAL
+     # ----------------------------------------------------------
+     
+     grafico <- plotly::layout(
+       
+       grafico,
+       
+       barmode = "stack",
+       
+       paper_bgcolor = "#F5F3F4",
+       plot_bgcolor = "#F5F3F4",
+       
+       margin = list(
+         t = 35,
+         b = 85,
+         l = 60,
+         r = 25
+       ),
+       
+       xaxis = list(
+         title = "",
+         tickangle = -30,
+         categoryorder = "array",
+         categoryarray = sessoes
+       ),
+       
+       yaxis = list(
+         title = "Número de participantes",
+         rangemode = "tozero"
+       ),
+       
+       legend = list(
+         title = list(text = "Presença"),
+         orientation = "h",
+         x = 0.3,
+         y = -0.25
+       ),
+       
+       uniformtext = list(
+         minsize = 10,
+         mode = "hide"
+       )
+     )
+     
+     # ----------------------------------------------------------
+     # CONFIGURAÇÃO
+     # ----------------------------------------------------------
+     
+     plotly::config(
+       grafico,
+       displayModeBar = TRUE,
+       displaylogo = FALSE,
+       responsive = TRUE
+     )
+     
+   })
+   
+   
+   
+   # ============================================================
+   # 8.4.7 TABELA — ACOMPANHAMENTO
+   # ============================================================
+   
+   # ------------------------------------------------------------
+   # FORMATAR PONTOS DE PRESENÇA
+   # ------------------------------------------------------------
+   
+   formatar_pontos <- function(x) {
+     
+     ifelse(
+       is.na(x) | x == "",
+       '<span style="color: gray; font-size: 40px;">&#9679;</span>',
+       
+       ifelse(
+         x == "Presente",
+         '<span style="color: purple; font-size: 40px;">&#9679;</span>',
+         '<span style="color: red; font-size: 40px;">&#9679;</span>'
+       )
+     )
+   }
+   
+   
+   # ------------------------------------------------------------
+   # TABELA DE ACOMPANHAMENTO
+   # ------------------------------------------------------------
+   
+   output$tabela_acompanhamento_pi <- renderDT({
+     
+     df <- dados_presencas_acomp()
+     
+     sessoes <- colunas_sessoes(df)
+     
+     colunas <- c(
+       "Local",
+       "Comunidade",
+       "Facilitadores",
+       "Nome_participante",
+       # "Sexo",
+       sessoes,
+       "Total_Presencas",
+       "Total_Faltas",
+       "Estado"
+     )
+     
+     df_tabela <- df %>%
+       select(any_of(colunas))
+     
+     # Aplicar formatação aos pontos das sessões
+     if (length(sessoes) > 0) {
+       df_tabela <- df_tabela %>%
+         mutate(
+           across(
+             all_of(sessoes),
+             formatar_pontos
+           )
+         )
+     }
+     
+     datatable(
+       
+       df_tabela,
+       
+       rownames = FALSE,
+       filter = "top",
+       
+       escape = FALSE,
+       
+       extensions = c("Buttons"),
+       
+       options = list(
+         
+         pageLength = 15,
+         lengthMenu = c(15, 25, 50, 100),
+         
+         scrollX = TRUE,
+         
+         dom = "Bfltip",
+         
+         buttons = c(
+           "copy",
+           "excel"
+         ),
+         
+         language = list(
+           
+           search = tr("Pesquisar:"),
+           
+           lengthMenu = tr("Mostrar _MENU_ registos por página"),
+           
+           info = tr("A mostrar _START_ a _END_ de _TOTAL_ registos"),
+           
+           infoEmpty = tr("A mostrar 0 a 0 de 0 registos"),
+           
+           infoFiltered = tr("(filtrado de _MAX_ registos no total)"),
+           
+           zeroRecords = tr("Nenhum registo encontrado"),
+           
+           emptyTable = tr("Sem dados disponíveis"),
+           
+           paginate = list(
+             previous = tr("Anterior"),
+             `next` = tr("Seguinte"),
+             first = tr("Primeiro"),
+             last = tr("Último")
+           )
+         )
+       )
+     ) %>%
+       
+       # Colorir linhas conforme o estado
+       formatStyle(
+         
+         "Estado",
+         
+         target = "row",
+         
+         backgroundColor = styleEqual(
+           
+           c(
+             "Concluído",
+             "Desistente",
+             "Em acompanhamento"
+           ),
+           
+           c(
+             "#DDF3EF",
+             "#FCE5DC",
+             "#FFF3D1"
+           )
+         )
+       )
+   })
+   
+   
+   
+   # # ------------------------------------------------------------
+   # # 8.4.8 DOWNLOAD — ACOMPANHAMENTO
+   # # ------------------------------------------------------------
+   # 
+   # output$download_acompanhamento_pi <- downloadHandler(
+   #   
+   #   filename = function() {
+   #     
+   #     paste0(
+   #       "Presencas_PI_Acompanhamento_",
+   #       Sys.Date(),
+   #       ".xlsx"
+   #     )
+   #   },
+   #   
+   #   content = function(file) {
+   #     
+   #     df <- dados_presencas_acomp()
+   #     
+   #     openxlsx::write.xlsx(
+   #       df,
+   #       file,
+   #       overwrite = TRUE
+   #     )
+   #   })
+   # 
+   
+   ########### BOTAO
+   
+   output$admin_ui <- renderUI({
+     sidebarLayout(
+       sidebarPanel(
+         actionButton("botao_atualizar", "📥 Carregar/Actualizar Dados", class = "btn btn-warning")
+       ),
+       mainPanel(
+         tags$h5("Clique no botão à esquerda para actualizar os dados do sistema."),
+         verbatimTextOutput("status_atualizacao")
+       )
+     )
+   })
+   
+   # Função principal de atualização
+   atualiza_dados <- function() {
+     tryCatch({
+       # Autenticação com Zoho
+       client_id <- Sys.getenv("CLIENT_ID")
+       client_secret <- Sys.getenv("CLIENT_SECRET")
+       refresh_token <- Sys.getenv("REFRESH_TOKEN")
+       
+       access_token <- RZohoCreator::refresh_access_token(
+         client_id, client_secret, refresh_token
+       )$access_token
+       
+       ## 1. Presenças Coletivas
+       Presencas_colectivas <- RZohoCreator::get_records(
+         "associacaomuva", "monitoria", "RAIZES_Report", access_token
+       ) %>%
+         data.frame()
+       
+       
+       write_xlsx(Presencas_colectivas, "Presencas_colectivas.xlsx")
+       
+      
+       ## Retornar os objetos (opcional)
+       return(list(
+         Presencas_colectivas = Presencas_colectivas
+       ))
+     }, error = function(e) {
+       message("Erro ao atualizar dados: ", e$message)
+       return(NULL)
+     })
+   }
+   #
+   # # Evento ao clicar no botão
+   dados_atualizados <- eventReactive(input$botao_atualizar, {
+     # Criar log da ação
+     log_entry <- data.frame(
+       usuario = "admin",  
+       acao = "Atualizou os dados",
+       hora = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
+       stringsAsFactors = FALSE
+     )
+     
+     # Ler e combinar com logs antigos
+     if (file.exists("log_acoes.xlsx")) {
+       log_existente <- readxl::read_excel("log_acoes.xlsx")
+       log_total <- dplyr::bind_rows(log_existente, log_entry)
+     } else {
+       log_total <- log_entry
+     }
+     
+     # Salvar o novo log
+     writexl::write_xlsx(log_total, path = "log_acoes.xlsx")
+     
+     # Rodar atualização
+     atualiza_dados()
+   })
+   
+   # Mensagem de status
+   output$status_atualizacao <- renderText({
+     if (input$botao_atualizar > 0) {
+       if (!is.null(dados_atualizados())) {
+         paste0(
+           "✅ Dados actualizados com sucesso em ",
+           format(Sys.time(), "%d/%m/%Y %H:%M:%S"),
+           ". Por favor, actualize (refresh) a página no navegador para ver as mudanças."
+         )
+       } else {
+         "⚠️ Erro ao actualizar os dados. Verifique o log."
+       }
+     } else {
+       "⏳ Aguardando actualização..."
+     }
    })
 }
 
