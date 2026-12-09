@@ -28,12 +28,18 @@ library(shinycssloaders)
 library(openxlsx)
 library(readxl)
 
+# devtools::install_github('muvamis/RZohoCreator')
 
-Baseline_Raizes <- read_excel("Baseline_Raizes_Azuis.xls")
+############### PRESENCAS COLECTIVAS
+# carrega as variaveis do ficheiro .env
+dotenv::load_dot_env()
 
-Endline_Raizes_Azuis <- read_excel("Endline_Raizes_Azuis.xls")
 
-Baseline_Endline <- rbind(Baseline_Raizes, Endline_Raizes_Azuis)
+Baseline <- read_excel("Baseline.xls")
+
+Endline <- read_excel("Endline.xls")
+
+Baseline_Endline <- rbind(Baseline, Endline)
 
 Baseline_Raizes <- Baseline_Endline %>%
   rename(
@@ -113,14 +119,23 @@ Baseline_Raizes <- Baseline_Raizes %>%
       Comunidade %in% c(
         "19 de Outubro",
         "25 de Junho (Vilanculos)",
+        "25 de Junho( Vilanculos)",
         "5˚Congresso",
         "7 de Setembro",
+        "7 DE SETEMBRO",
+        "07 DE SETEMBRO",
         "Aeroporto (Vilanculos)",
+        "Aeroporto(Vilanculos)",
+        "Mahaque",
         "Alto Macassa",
         "Bairro central",
         "Chibuene",
+        "CHIBUENE",
         "Guitine",
         "Mangalisse",
+        "Mondego(Desse)",
+        "DESSE",
+        "BAIRRO DESSE",
         "Mondego (Desse)"
       ) ~ "Vilanculos",
       
@@ -128,7 +143,72 @@ Baseline_Raizes <- Baseline_Raizes %>%
     )
   )
 
-table(Baseline_Raizes$Tipo_Avaliacao)
+table(Baseline_Raizes$Actividade_Fora_Mar)
+
+
+
+
+# ============================================================
+# VERIFICAR BASELINE E ENDLINE POR ID_MUVA
+# ============================================================
+
+verificacao_raizes <- Baseline_Raizes %>%
+  filter(
+    !is.na(ID_MUVA),
+    ID_MUVA != "",
+    !is.na(Tipo_Avaliacao)
+  ) %>%
+  mutate(
+    Tipo_Avaliacao = trimws(Tipo_Avaliacao)
+  ) %>%
+  group_by(ID_MUVA) %>%
+  summarise(
+    Tem_Baseline = any(Tipo_Avaliacao == "Baseline"),
+    Tem_Endline  = any(Tipo_Avaliacao == "Endline"),
+    Total_Registos = n(),
+    Total_Baseline = sum(Tipo_Avaliacao == "Baseline"),
+    Total_Endline = sum(Tipo_Avaliacao == "Endline"),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    Situacao = case_when(
+      Tem_Baseline & Tem_Endline ~ "Baseline e Endline",
+      Tem_Baseline & !Tem_Endline ~ "Apenas Baseline",
+      !Tem_Baseline & Tem_Endline ~ "Apenas Endline",
+      TRUE ~ "Outro"
+    )
+  )
+
+# ============================================================
+# RESUMO
+# ============================================================
+
+resumo_raizes <- verificacao_raizes %>%
+  count(Situacao, name = "Total_Beneficiarias")
+
+print(resumo_raizes)
+
+# ============================================================
+# IDENTIFICAR BENEFICIÁRIAS SEM BASELINE OU ENDLINE
+# ============================================================
+
+beneficiarias_pendentes <- verificacao_raizes %>%
+  filter(Situacao != "Baseline e Endline")
+
+print(beneficiarias_pendentes)
+
+# ============================================================
+# VERIFICAR DUPLICADOS
+# ============================================================
+
+duplicados_raizes <- Baseline_Raizes %>%
+  count(ID_MUVA, Tipo_Avaliacao) %>%
+  filter(n > 1) %>%
+  arrange(desc(n))
+
+print(duplicados_raizes)
+
+
 # 
 # 
 # # =========================================================
@@ -136,23 +216,23 @@ table(Baseline_Raizes$Tipo_Avaliacao)
 # # =========================================================
 # 
 # # Identificar IDs presentes nas duas avaliações
-# IDs_comuns <- Baseline_Raizes %>%
-#   filter(Tipo_Avaliacao %in% c("Baseline", "Endline")) %>%
-#   group_by(ID_MUVA) %>%
-#   summarise(
-#     Avaliacoes = n_distinct(Tipo_Avaliacao),
-#     .groups = "drop"
-#   ) %>%
-#   filter(Avaliacoes == 2) %>%
-#   pull(ID_MUVA)
-# 
+IDs_comuns <- Baseline_Raizes %>%
+  filter(Tipo_Avaliacao %in% c("Baseline", "Endline")) %>%
+  group_by(ID_MUVA) %>%
+  summarise(
+    Avaliacoes = n_distinct(Tipo_Avaliacao),
+    .groups = "drop"
+  ) %>%
+  filter(Avaliacoes == 2) %>%
+  pull(ID_MUVA)
+
 # # Manter apenas os participantes com as duas avaliações
-# Baseline_Raizes <- Baseline_Raizes %>%
-#   filter(ID_MUVA %in% IDs_comuns)
-# 
+Baseline_Raizes <- Baseline_Raizes %>%
+  filter(ID_MUVA %in% IDs_comuns)
+
 # # Verificar os resultados
 # table(Baseline_Raizes$Tipo_Avaliacao)
-# 
+#
 # # Verificar o número de participantes únicos
 # length(unique(Baseline_Raizes$ID_MUVA))
 
@@ -160,12 +240,12 @@ table(Baseline_Raizes$Tipo_Avaliacao)
 # Baseline_Raizes <- Baseline_Raizes %>%
 #   mutate(
 #     Comunidade = case_when(
-#       str_to_upper(str_squish(Comunidade)) == "OUTRO ESPECIFICAR" ~ 
+#       str_to_upper(str_squish(Comunidade)) == "OUTRO ESPECIFICAR" ~
 #         str_squish(Especifica_Comunidade),
 #       TRUE ~ Comunidade
 #     )
 #   )
-# 
+#
 # Baseline_Raizes <- Baseline_Raizes %>%
 #   mutate(
 #     Comunidade = if_else(
@@ -190,7 +270,7 @@ Presencas_colectivas <- Presencas_colectivas %>%
   rename(
      Nome_participante = Nome_Completo.Nome_Completo,
      Sexo = Nome_Completo.Sexo,
-     Idade   = Nome_Completo.Idade,
+     # Idade   = Nome_Completo.Idade,
     # Estado_Civil = Nome_Participante.Estado_Civil,
     # Nivil_Educacao   = Nome_Participante.Nivil_Educacao,
     # Faz_Poupanca  = Nome_Participante.Faz_Poupanca,
@@ -200,7 +280,7 @@ Presencas_colectivas <- Presencas_colectivas %>%
      Comunidade = Nome_Completo.Comunidade,
      Status = Nome_Completo.Status,
      Facilitadores = Control_Facilitador,
-     ID_MUVA = Nome_Completo.ID_MUVA_Participante,
+     # ID_MUVA = Nome_Completo.ID_MUVA_Participante,
      Tipo_Sessao = Control_Sessao,
      Nome_Sessao = Nome_da_Sess_o,
      Presenca = Presenca
@@ -234,8 +314,8 @@ Presencas_PI <- Presencas_colectivas %>%
     Comunidade = as.character(Comunidade),
     Facilitadores = str_to_title(as.character(Facilitadores)),
     Sexo = str_to_title(as.character(Sexo)),
-    Nome_participante = as.character(Nome_participante),
-    ID_MUVA = as.character(ID_MUVA)
+    Nome_participante = as.character(Nome_participante)
+    # ID_MUVA = as.character(ID_MUVA)
   )
 
 # ------------------------------------------------------------

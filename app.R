@@ -3,7 +3,9 @@
 # DASHBOARD SHINY — RAÍZES AZUIS
 # OCEAN GUARD | 2026
 # ==========================================================
-
+# ============================================================
+# CARREGAR VARIÁVEIS DE AMBIENTE
+# ============================================================
 
 # 1. PACOTES
 # ==========================================================
@@ -1980,15 +1982,42 @@ server <- function(input, output, session) {
     df <- dados()
     
     req("Sexo" %in% colnames(df))
+    req("ID_MUVA" %in% colnames(df))
     req(nrow(df) > 0)
     
-    df_resumo <- df %>%
+    # ==========================================
+    # REMOVER DUPLICADOS POR ID_MUVA
+    # ==========================================
+    
+    df_distinct <- df %>%
+      filter(
+        !is.na(ID_MUVA),
+        ID_MUVA != "",
+        !is.na(Sexo),
+        Sexo != ""
+      ) %>%
+      distinct(ID_MUVA, .keep_all = TRUE)
+    
+    req(nrow(df_distinct) > 0)
+    
+    # ==========================================
+    # RESUMO POR SEXO
+    # ==========================================
+    
+    df_resumo <- df_distinct %>%
       group_by(Sexo) %>%
-      summarise(Total = n(), .groups = "drop") %>%
+      summarise(
+        Total = n_distinct(ID_MUVA),
+        .groups = "drop"
+      ) %>%
       mutate(
         Percentagem = round(Total / sum(Total) * 100, 1),
         label = paste0(Sexo, ": ", Percentagem, "%")
       )
+    
+    # ==========================================
+    # GRÁFICO
+    # ==========================================
     
     plot_ly(
       data = df_resumo,
@@ -1999,7 +2028,6 @@ server <- function(input, output, session) {
       insidetextorientation = "radial",
       hole = 0.55,
       marker = list(
-        # 2 cores fixas para sexo
         colors = c("#9442d4", "#ff7f0e"),
         line = list(color = "#FFFFFF", width = 2)
       )
@@ -2013,20 +2041,49 @@ server <- function(input, output, session) {
   })
   
   # ========================================================
-  # LEITURA AUTOMÁTICA - SEXO
+  # LEITURA AUTOMÁTICA - SEXO (DISTINCT ID_MUVA)
   # ========================================================
+  
   output$leitura_sexo <- renderUI({
     
     df <- dados()
     
     req(nrow(df) > 0)
+    req("ID_MUVA" %in% colnames(df))
+    req("Sexo" %in% colnames(df))
     
-    resumo <- df %>%
-      filter(!is.na(Sexo), Sexo != "") %>%
-      count(Sexo, name = "Total") %>%
+    # ==========================================
+    # REMOVER DUPLICADOS POR ID_MUVA
+    # ==========================================
+    
+    df_distinct <- df %>%
+      filter(
+        !is.na(ID_MUVA),
+        ID_MUVA != "",
+        !is.na(Sexo),
+        Sexo != ""
+      ) %>%
+      distinct(ID_MUVA, .keep_all = TRUE)
+    
+    req(nrow(df_distinct) > 0)
+    
+    # ==========================================
+    # RESUMO POR SEXO
+    # ==========================================
+    
+    resumo <- df_distinct %>%
+      group_by(Sexo) %>%
+      summarise(
+        Total = n_distinct(ID_MUVA),
+        .groups = "drop"
+      ) %>%
       mutate(
         Percentagem = round(Total / sum(Total) * 100, 1)
       )
+    
+    # ==========================================
+    # CONSTRUIR TEXTO
+    # ==========================================
     
     textos <- paste0(
       "<b>", resumo$Sexo, "</b>: ",
@@ -2046,22 +2103,43 @@ server <- function(input, output, session) {
     )
   })
   
+  # ========================================================
+  # GRÁFICO - ESTADO CIVIL (DISTINCT ID_MUVA)
+  # ========================================================
   
-   output$grafico_estado_civil <- renderPlotly({
+  output$grafico_estado_civil <- renderPlotly({
     
     df <- dados()
     
     req("Estado_Civil" %in% colnames(df))
+    req("ID_MUVA" %in% colnames(df))
     req(nrow(df) > 0)
     
-    df_resumo <- df %>%
+    # Remover duplicados por ID_MUVA
+    df_distinct <- df %>%
+      filter(
+        !is.na(ID_MUVA),
+        ID_MUVA != "",
+        !is.na(Estado_Civil),
+        Estado_Civil != ""
+      ) %>%
+      distinct(ID_MUVA, .keep_all = TRUE)
+    
+    req(nrow(df_distinct) > 0)
+    
+    # Resumo
+    df_resumo <- df_distinct %>%
       group_by(Estado_Civil) %>%
-      summarise(Total = n(), .groups = "drop") %>%
+      summarise(
+        Total = n_distinct(ID_MUVA),
+        .groups = "drop"
+      ) %>%
       mutate(
         Percentagem = round(Total / sum(Total) * 100, 1),
         label = paste0(Estado_Civil, ": ", Percentagem, "%")
       )
     
+    # Gráfico
     plot_ly(
       data = df_resumo,
       labels = ~Estado_Civil,
@@ -2083,1015 +2161,1610 @@ server <- function(input, output, session) {
       )
   })
   
-   # ========================================================
-   # LEITURA AUTOMÁTICA - ESTADO CIVIL
-   # ========================================================
-   output$leitura_estado_civil <- renderUI({
-     
-     df <- dados()
-     
-     req(nrow(df) > 0)
-     
-     resumo <- df %>%
-       filter(!is.na(Estado_Civil), Estado_Civil != "") %>%
-       count(Estado_Civil, name = "Total") %>%
-       mutate(
-         Percentagem = round(Total / sum(Total) * 100, 1)
-       ) %>%
-       arrange(desc(Total))
-     
-     textos <- paste0(
-       "<b>", resumo$Estado_Civil, "</b>: ",
-       resumo$Total, " participante(s) (",
-       resumo$Percentagem, "%)"
-     )
-     
-     div(
-       class = "box-leitura",
-       HTML(
-         paste0(
-           "<b>Estado_Civíl:</b> Em relação ao estado civil, ",
-           paste(textos, collapse = "; "),
-           "."
-         )
-       )
-     )
-   })
+  # ========================================================
+  # LEITURA AUTOMÁTICA - ESTADO CIVIL (DISTINCT ID_MUVA)
+  # ========================================================
+  
+  output$leitura_estado_civil <- renderUI({
+    
+    df <- dados()
+    
+    req(nrow(df) > 0)
+    req("ID_MUVA" %in% colnames(df))
+    req("Estado_Civil" %in% colnames(df))
+    
+    # Remover duplicados por ID_MUVA
+    df_distinct <- df %>%
+      filter(
+        !is.na(ID_MUVA),
+        ID_MUVA != "",
+        !is.na(Estado_Civil),
+        Estado_Civil != ""
+      ) %>%
+      distinct(ID_MUVA, .keep_all = TRUE)
+    
+    req(nrow(df_distinct) > 0)
+    
+    # Resumo
+    resumo <- df_distinct %>%
+      group_by(Estado_Civil) %>%
+      summarise(
+        Total = n_distinct(ID_MUVA),
+        .groups = "drop"
+      ) %>%
+      mutate(
+        Percentagem = round(Total / sum(Total) * 100, 1)
+      ) %>%
+      arrange(desc(Total))
+    
+    # Construir textos
+    textos <- paste0(
+      "<b>", resumo$Estado_Civil, "</b>: ",
+      resumo$Total, " participante(s) (",
+      resumo$Percentagem, "%)"
+    )
+    
+    div(
+      class = "box-leitura",
+      HTML(
+        paste0(
+          "<b>Estado Civil:</b> Em relação ao estado civil, ",
+          paste(textos, collapse = "; "),
+          "."
+        )
+      )
+    )
+  })
+  
+  
+  # ========================================================
+  # GRÁFICO - ACTIVIDADE LIGADA AO MAR
+  # EMPILHADO A 100%: SIM / NÃO
+  # COMPARAÇÃO BASELINE VS ENDLINE POR SEXO
+  # DISTINCT ID_MUVA
+  # ========================================================
+  
+  output$grafico_actividade_mar <- renderPlotly({
+    
+    df <- dados()
+    
+    req(nrow(df) > 0)
+    req(all(c(
+      "ID_MUVA",
+      "Tipo_Avaliacao",
+      "Sexo",
+      "Principal_Actividade_Esta_Ligada_Mar"
+    ) %in% colnames(df)))
+    
+    # ==========================================
+    # 1. LIMPEZA E NORMALIZAÇÃO
+    # ==========================================
+    
+    df_distinct <- df %>%
+      filter(
+        !is.na(ID_MUVA),
+        ID_MUVA != "",
+        !is.na(Tipo_Avaliacao),
+        !is.na(Sexo),
+        Sexo != ""
+      ) %>%
+      mutate(
+        Tipo_Avaliacao = str_to_title(
+          str_squish(Tipo_Avaliacao)
+        ),
+        Sexo = str_to_title(
+          str_squish(Sexo)
+        ),
+        Resposta = str_to_title(
+          str_squish(Principal_Actividade_Esta_Ligada_Mar)
+        )
+      ) %>%
+      filter(
+        Tipo_Avaliacao %in% c("Baseline", "Endline"),
+        Resposta %in% c("Sim", "Não")
+      ) %>%
+      distinct(
+        ID_MUVA,
+        Tipo_Avaliacao,
+        .keep_all = TRUE
+      )
+    
+    req(nrow(df_distinct) > 0)
+    
+    # ==========================================
+    # 2. RESUMO POR AVALIAÇÃO, SEXO E RESPOSTA
+    # ==========================================
+    
+    df_resumo <- df_distinct %>%
+      count(
+        Tipo_Avaliacao,
+        Sexo,
+        Resposta,
+        name = "Total"
+      ) %>%
+      group_by(
+        Tipo_Avaliacao,
+        Sexo
+      ) %>%
+      mutate(
+        Total_Geral = sum(Total),
+        Percentagem = round(
+          Total / Total_Geral * 100,
+          1
+        ),
+        label = paste0(
+          Total,
+          "\n(",
+          Percentagem,
+          "%)"
+        )
+      ) %>%
+      ungroup()
+    
+    # ==========================================
+    # 3. ORDENAR CATEGORIAS
+    # ==========================================
+    
+    df_resumo <- df_resumo %>%
+      mutate(
+        Tipo_Avaliacao = factor(
+          Tipo_Avaliacao,
+          levels = c("Baseline", "Endline")
+        ),
+        Resposta = factor(
+          Resposta,
+          levels = c("Não", "Sim")
+        )
+      )
+    
+    # ==========================================
+    # 4. GRÁFICO EMPILHADO A 100%
+    # ==========================================
+    
+    p <- ggplot(
+      df_resumo,
+      aes(
+        x = Tipo_Avaliacao,
+        y = Percentagem,
+        fill = Resposta,
+        text = paste0(
+          "Avaliação: ", Tipo_Avaliacao,
+          "<br>Sexo: ", Sexo,
+          "<br>Resposta: ", Resposta,
+          "<br>Total: ", Total,
+          "<br>Total de respostas: ", Total_Geral,
+          "<br>Percentagem: ", Percentagem, "%"
+        )
+      )
+    ) +
+      
+      geom_col(
+        width = 0.65
+      ) +
+      
+      geom_text(
+        aes(label = label),
+        position = position_stack(vjust = 0.5),
+        size = 3.5,
+        colour = "#333333"
+      ) +
+      
+      facet_wrap(~Sexo) +
+      
+      scale_y_continuous(
+        limits = c(0, 100),
+        breaks = seq(0, 100, 20),
+        labels = function(x) paste0(x, "%"),
+        expand = c(0, 0)
+      ) +
+      
+      scale_x_discrete(
+        limits = c("Baseline", "Endline")
+      ) +
+      
+      scale_fill_manual(
+        values = c(
+          "Não" = "#69C7BE",
+          "Sim" = "#ffc107"
+        ),
+        drop = FALSE
+      ) +
+      
+      labs(
+        x = "Tipo de Avaliação",
+        y = "Percentagem",
+        fill = "Resposta"
+      ) +
+      
+      theme_minimal() +
+      
+      theme(
+        plot.background = element_rect(
+          fill = "#f5f3f4",
+          colour = NA
+        ),
+        panel.background = element_rect(
+          fill = "#f5f3f4",
+          colour = NA
+        ),
+        strip.text = element_text(
+          face = "bold",
+          size = 12
+        ),
+        axis.text = element_text(
+          size = 10
+        ),
+        axis.title = element_text(
+          size = 11
+        ),
+        legend.position = "bottom",
+        panel.grid.minor = element_blank()
+      )
+    
+    # ==========================================
+    # 5. CONVERTER PARA PLOTLY
+    # ==========================================
+    
+    ggplotly(
+      p,
+      tooltip = "text"
+    ) %>%
+      layout(
+        paper_bgcolor = "#f5f3f4",
+        plot_bgcolor = "#f5f3f4",
+        yaxis = list(
+          range = c(0, 100),
+          ticksuffix = "%",
+          dtick = 20
+        ),
+        legend = list(
+          orientation = "h",
+          x = 0.35,
+          y = -0.15
+        )
+      )
+  })
+  
+  # ========================================================
+  # LEITURA AUTOMÁTICA - ACTIVIDADE LIGADA AO MAR
+  # COMPARAÇÃO BASELINE VS ENDLINE
+  # DISTINCT ID_MUVA
+  # ========================================================
+  
+  output$leitura_actividade_mar <- renderUI({
+    
+    df <- dados()
+    
+    req(nrow(df) > 0)
+    req(all(c(
+      "ID_MUVA",
+      "Tipo_Avaliacao",
+      "Sexo",
+      "Principal_Actividade_Esta_Ligada_Mar"
+    ) %in% colnames(df)))
+    
+    # ==========================================
+    # 1. LIMPEZA E NORMALIZAÇÃO
+    # ==========================================
+    
+    df_distinct <- df %>%
+      filter(
+        !is.na(ID_MUVA),
+        ID_MUVA != "",
+        !is.na(Tipo_Avaliacao),
+        !is.na(Sexo),
+        Sexo != ""
+      ) %>%
+      mutate(
+        Tipo_Avaliacao = str_to_title(
+          str_squish(Tipo_Avaliacao)
+        ),
+        Sexo = str_to_title(
+          str_squish(Sexo)
+        ),
+        Resposta = str_to_title(
+          str_squish(Principal_Actividade_Esta_Ligada_Mar)
+        )
+      ) %>%
+      filter(
+        Tipo_Avaliacao %in% c("Baseline", "Endline"),
+        Resposta %in% c("Sim", "Não")
+      ) %>%
+      distinct(
+        ID_MUVA,
+        Tipo_Avaliacao,
+        .keep_all = TRUE
+      )
+    
+    req(nrow(df_distinct) > 0)
+    
+    # ==========================================
+    # 2. RESUMO
+    # ==========================================
+    
+    resumo <- df_distinct %>%
+      count(
+        Tipo_Avaliacao,
+        Sexo,
+        Resposta,
+        name = "Total"
+      ) %>%
+      group_by(
+        Tipo_Avaliacao,
+        Sexo
+      ) %>%
+      mutate(
+        Total_Geral = sum(Total),
+        Percentagem = round(
+          Total / Total_Geral * 100,
+          1
+        )
+      ) %>%
+      ungroup() %>%
+      arrange(
+        factor(
+          Tipo_Avaliacao,
+          levels = c("Baseline", "Endline")
+        ),
+        Sexo,
+        Resposta
+      )
+    
+    # ==========================================
+    # 3. CONSTRUIR TEXTOS
+    # ==========================================
+    
+    textos <- resumo %>%
+      mutate(
+        texto = paste0(
+          "<b>",
+          Tipo_Avaliacao,
+          " – ",
+          Sexo,
+          "</b>: ",
+          Resposta,
+          " = ",
+          Total,
+          " participante(s) (",
+          Percentagem,
+          "%)"
+        )
+      ) %>%
+      pull(texto)
+    
+    # ==========================================
+    # 4. APRESENTAR LEITURA
+    # ==========================================
+    
+    div(
+      class = "box-leitura",
+      HTML(
+        paste0(
+          "<b>Actividade ligada ao Mar:</b> ",
+          "A comparação entre Baseline e Endline demonstra a seguinte distribuição das respostas por sexo: ",
+          paste(textos, collapse = "; "),
+          "."
+        )
+      )
+    )
+  })
    
-   output$grafico_actividade_mar <- renderPlotly({
-     
-     df <- dados()
-     
-     req(nrow(df) > 0)
-     
-     df_resumo <- df %>%
-       filter(
-         !is.na(Principal_Actividade_Esta_Ligada_Mar),
-         Principal_Actividade_Esta_Ligada_Mar != "",
-         !is.na(Sexo),
-         Sexo != ""
-       ) %>%
-       mutate(
-         Resposta = str_to_title(
-           str_squish(Principal_Actividade_Esta_Ligada_Mar)
-         )
-       ) %>%
-       count(
-         Sexo,
-         Resposta,
-         name = "Total"
-       ) %>%
-       group_by(Sexo) %>%
-       mutate(
-         Percentagem = Total / sum(Total) * 100,
-         label = paste0(
-           Total,
-           "\n(",
-           round(Percentagem, 1),
-           "%)"
-         )
-       ) %>%
-       ungroup()
-     
-     df_resumo$Resposta <- factor(
-       df_resumo$Resposta,
-       levels = c("Sim", "Não")
-     )
-     
-     p <- ggplot(
-       df_resumo,
-       aes(
-         x = Sexo,
-         y = Percentagem,
-         fill = Resposta,
-         text = paste0(
-           "Sexo: ", Sexo,
-           "<br>Resposta: ", Resposta,
-           "<br>N = ", Total,
-           "<br>Percentagem = ", round(Percentagem, 1), "%"
-         )
-       )
-     ) +
-       geom_col(position = "stack") +
-       
-       geom_text(
-         aes(label = label),
-         position = position_stack(vjust = 0.5),
-         size = 3
-       ) +
-       
-       scale_y_continuous(
-         limits = c(0, 100),
-         breaks = seq(0, 100, 20),
-         labels = function(x) paste0(x, "%")
-       ) +
-       
-       scale_fill_manual(
-         values = c(
-           "Não" = "#69C7BE", 
-           "Sim" = "#ffc107"
-         )
-       ) +
-       
-       labs(
-         x = "",
-         y = "Percentagem",
-         fill = ""
-       ) +
-       
-       theme_minimal() +
-       theme(
-         plot.background = element_rect(
-           fill = "#f5f3f4",
-           colour = NA
-         ),
-         panel.background = element_rect(
-           fill = "#f5f3f4",
-           colour = NA
-         )
-       )
-     
-     ggplotly(
-       p,
-       tooltip = "text"
-     ) %>%
-       layout(
-         paper_bgcolor = "#f5f3f4",
-         plot_bgcolor = "#f5f3f4"
-       )
-   })
+  
+  # ============================================================
+  # GRÁFICO - ACTIVIDADES LIGADAS AO MAR
+  # COMPARAÇÃO BASELINE E ENDLINE
+  # ============================================================
+  
+  output$grafico_actividade_mar_detalhe <- renderPlotly({
+    
+    df <- dados()
+    
+    req(nrow(df) > 0)
+    
+    # ----------------------------------------------------------
+    # Preparar dados
+    # ----------------------------------------------------------
+    
+    df_resumo <- df %>%
+      filter(
+        !is.na(Actividade_Mar),
+        Actividade_Mar != "",
+        !is.na(Tipo_Avaliacao),
+        Tipo_Avaliacao != ""
+      ) %>%
+      mutate(
+        Tipo_Avaliacao = case_when(
+          str_to_lower(Tipo_Avaliacao) == "baseline" ~ "Baseline",
+          str_to_lower(Tipo_Avaliacao) == "endline" ~ "Endline",
+          TRUE ~ NA_character_
+        ),
+        
+        Actividade = case_when(
+          str_detect(str_to_lower(Actividade_Mar), "marisqueira") ~ "Marisqueira",
+          str_detect(str_to_lower(Actividade_Mar), "outra") ~ "Outra",
+          str_detect(str_to_lower(Actividade_Mar), "pesca") ~ "Pesca artesanal",
+          str_detect(str_to_lower(Actividade_Mar), "turismo") ~ "Turismo do mar",
+          str_detect(str_to_lower(Actividade_Mar), "vendedora") ~ "Venda de peixe/marisco",
+          TRUE ~ Actividade_Mar
+        )
+      ) %>%
+      filter(!is.na(Tipo_Avaliacao)) %>%
+      count(
+        Tipo_Avaliacao,
+        Actividade,
+        name = "Total"
+      ) %>%
+      group_by(Tipo_Avaliacao) %>%
+      mutate(
+        Percentagem = Total / sum(Total) * 100,
+        label = paste0(
+          round(Percentagem, 1),
+          "% (n=", Total, ")"
+        ),
+        tooltip = paste0(
+          "Avaliação: ", Tipo_Avaliacao,
+          "<br>Actividade: ", Actividade,
+          "<br>Participantes: ", Total,
+          "<br>Percentagem: ", round(Percentagem, 1), "%"
+        )
+      ) %>%
+      ungroup()
+    
+    req(nrow(df_resumo) > 0)
+    
+    # Ordenar actividades pelo total geral
+    ordem <- df_resumo %>%
+      group_by(Actividade) %>%
+      summarise(Total_Geral = sum(Total), .groups = "drop") %>%
+      arrange(Total_Geral) %>%
+      pull(Actividade)
+    
+    df_resumo <- df_resumo %>%
+      mutate(
+        Actividade = factor(Actividade, levels = ordem),
+        Tipo_Avaliacao = factor(
+          Tipo_Avaliacao,
+          levels = c("Baseline", "Endline")
+        )
+      )
+    
+    # ----------------------------------------------------------
+    # Gráfico
+    # ----------------------------------------------------------
+    
+    p <- ggplot(
+      df_resumo,
+      aes(
+        x = Percentagem,
+        y = Actividade,
+        fill = Tipo_Avaliacao,
+        text = tooltip
+      )
+    ) +
+      
+      geom_col(
+        position = position_dodge(width = 0.8),
+        width = 0.7
+      ) +
+      
+      geom_text(
+        aes(label = label),
+        position = position_dodge(width = 0.8),
+        hjust = -0.12,
+        size = 3.2
+      ) +
+      
+      scale_fill_manual(
+        values = c(
+          "Baseline" = "#69C7BE",
+          "Endline" = "#F77333"
+        )
+      ) +
+      
+      scale_x_continuous(
+        limits = c(0, 100),
+        breaks = seq(0, 100, 20),
+        labels = function(x) paste0(x, "%"),
+        expand = expansion(mult = c(0, 0.02))
+      ) +
+      
+      labs(
+        title = "",
+        x = "Percentagem de participantes (%)",
+        y = "",
+        fill = "Tipo de Avaliação"
+      ) +
+      
+      theme_minimal() +
+      
+      theme(
+        plot.background = element_rect(
+          fill = "#f5f3f4",
+          colour = NA
+        ),
+        
+        panel.background = element_rect(
+          fill = "#f5f3f4",
+          colour = NA
+        ),
+        
+        panel.grid.major.y = element_blank(),
+        panel.grid.minor = element_blank(),
+        
+        axis.text.y = element_text(size = 10),
+        axis.text.x = element_text(size = 9),
+        
+        legend.position = "bottom",
+        legend.title = element_text(size = 10),
+        legend.text = element_text(size = 10),
+        
+        plot.margin = margin(10, 35, 10, 10)
+      )
+    
+    # ----------------------------------------------------------
+    # Plotly
+    # ----------------------------------------------------------
+    
+    ggplotly(
+      p,
+      tooltip = "text"
+    ) %>%
+      layout(
+        paper_bgcolor = "#f5f3f4",
+        plot_bgcolor = "#f5f3f4",
+        legend = list(
+          orientation = "h",
+          x = 0.3,
+          y = -0.2
+        )
+      )
+  })
+  
    
-   output$leitura_actividade_mar <- renderUI({
-     
-     df <- dados()
-     
-     req(nrow(df) > 0)
-     
-     resumo <- df %>%
-       filter(
-         !is.na(Principal_Actividade_Esta_Ligada_Mar),
-         Principal_Actividade_Esta_Ligada_Mar != "",
-         !is.na(Sexo),
-         Sexo != ""
-       ) %>%
-       mutate(
-         Resposta = str_to_title(
-           str_squish(Principal_Actividade_Esta_Ligada_Mar)
-         )
-       ) %>%
-       count(Sexo, Resposta, name = "Total") %>%
-       group_by(Sexo) %>%
-       mutate(
-         Percentagem = Total / sum(Total) * 100
-       ) %>%
-       ungroup()
-     
-     textos <- resumo %>%
-       arrange(Sexo, Resposta) %>%
-       mutate(
-         texto = paste0(
-           "<b>", Sexo, "</b>: ",
-           Resposta, " = ",
-           Total, " participante(s) (",
-           round(Percentagem, 1),
-           "%)"
-         )
-       ) %>%
-       pull(texto)
-     
-     div(
-       class = "box-leitura",
-       HTML(
-         paste0(
-           "<b>Actividade ligada ao Mar:</b> Em relação à ligação da principal actividade ao mar, ",
-           paste(textos, collapse = "; "),
-           "."
-         )
-       )
-     )
-   })
-   
-   # ============================================================
-   # GRÁFICO - ACTIVIDADES LIGADAS AO MAR
-   # ============================================================
-   
-   output$grafico_actividade_mar_detalhe <- renderPlotly({
-     
-     df <- dados()
-     
-     req(nrow(df) > 0)
-     
-     # ----------------------------------------------------------
-     # Preparar dados
-     # ----------------------------------------------------------
-     
-     df_resumo <- df %>%
-       filter(
-         !is.na(Actividade_Mar),
-         Actividade_Mar != ""
-       ) %>%
-       mutate(
-         Actividade = case_when(
-           str_detect(
-             str_to_lower(Actividade_Mar),
-             "marisqueira"
-           ) ~ "Marisqueira",
-           
-           str_detect(
-             str_to_lower(Actividade_Mar),
-             "outra"
-           ) ~ "Outra",
-           
-           str_detect(
-             str_to_lower(Actividade_Mar),
-             "pesca"
-           ) ~ "Pesca artesanal",
-           
-           str_detect(
-             str_to_lower(Actividade_Mar),
-             "turismo"
-           ) ~ "Turismo do mar",
-           
-           str_detect(
-             str_to_lower(Actividade_Mar),
-             "vendedora"
-           ) ~ "Venda de peixe/marisco",
-           
-           TRUE ~ Actividade_Mar
-         )
-       ) %>%
-       count(
-         Actividade,
-         name = "Total"
-       ) %>%
-       mutate(
-         Percentagem = Total / sum(Total) * 100,
-         label = paste0(
-           Total,
-           " (",
-           round(Percentagem, 1),
-           "%)"
-         ),
-         Actividade = reorder(
-           Actividade,
-           Total
-         )
-       )
-     
-     req(nrow(df_resumo) > 0)
-     
-     # ----------------------------------------------------------
-     # Gráfico
-     # ----------------------------------------------------------
-     
-     p <- ggplot(
-       df_resumo,
-       aes(
-         x = Total,
-         y = Actividade,
-         text = paste0(
-           "Actividade: ", Actividade,
-           "<br>N = ", Total,
-           "<br>Percentagem = ",
-           round(Percentagem, 1),
-           "%"
-         )
-       )
-     ) +
-       
-       geom_col(
-         fill = "#ffc107",
-         width = 0.7
-       ) +
-       
-       geom_text(
-         aes(label = label),
-         hjust = -0.1,
-         size = 3.5
-       ) +
-       
-       scale_x_continuous(
-         expand = expansion(
-           mult = c(0, 0.15)
-         )
-       ) +
-       
-       labs(
-         title = "",
-         x = "Número de participantes",
-         y = ""
-       ) +
-       
-       theme_minimal() +
-       
-       theme(
-         plot.background = element_rect(
-           fill = "#f5f3f4",
-           colour = NA
-         ),
-         
-         panel.background = element_rect(
-           fill = "#f5f3f4",
-           colour = NA
-         ),
-         
-         panel.grid.major.y = element_blank(),
-         
-         panel.grid.minor = element_blank(),
-         
-         axis.text.y = element_text(
-           size = 10
-         ),
-         
-         axis.text.x = element_text(
-           size = 9
-         )
-       )
-     
-     # ----------------------------------------------------------
-     # Plotly
-     # ----------------------------------------------------------
-     
-     ggplotly(
-       p,
-       tooltip = "text"
-     ) %>%
-       layout(
-         paper_bgcolor = "#f5f3f4",
-         plot_bgcolor = "#f5f3f4"
-       )
-   })
-   
-   
-   # ============================================================
-   # TEXTO DE LEITURA
-   # ============================================================
-   
-   output$leitura_actividade_mar_detalhe <- renderUI({
-     
-     df <- dados()
-     
-     req(nrow(df) > 0)
-     
-     # ----------------------------------------------------------
-     # Resumo
-     # ----------------------------------------------------------
-     
-     resumo <- df %>%
-       filter(
-         !is.na(Actividade_Mar),
-         Actividade_Mar != ""
-       ) %>%
-       mutate(
-         Actividade = case_when(
-           str_detect(
-             str_to_lower(Actividade_Mar),
-             "marisqueira"
-           ) ~ "Marisqueira",
-           
-           str_detect(
-             str_to_lower(Actividade_Mar),
-             "outra"
-           ) ~ "Outra",
-           
-           str_detect(
-             str_to_lower(Actividade_Mar),
-             "pesca"
-           ) ~ "Pesca artesanal",
-           
-           str_detect(
-             str_to_lower(Actividade_Mar),
-             "turismo"
-           ) ~ "Turismo do mar",
-           
-           str_detect(
-             str_to_lower(Actividade_Mar),
-             "vendedora"
-           ) ~ "Venda de peixe/marisco",
-           
-           TRUE ~ Actividade_Mar
-         )
-       ) %>%
-       count(
-         Actividade,
-         name = "Total"
-       ) %>%
-       mutate(
-         Percentagem = Total / sum(Total) * 100
-       ) %>%
-       arrange(desc(Total))
-     
-     req(nrow(resumo) > 0)
-     
-     # ----------------------------------------------------------
-     # Actividade mais frequente
-     # ----------------------------------------------------------
-     
-     maior <- resumo %>%
-       slice(1)
-     
-     # ----------------------------------------------------------
-     # Texto de cada actividade
-     # ----------------------------------------------------------
-     
-     textos <- resumo %>%
-       mutate(
-         texto = paste0(
-           "<b>",
-           Actividade,
-           "</b>: ",
-           Total,
-           " participante(s) (",
-           round(Percentagem, 1),
-           "%)"
-         )
-       ) %>%
-       pull(texto)
-     
-     # ----------------------------------------------------------
-     # Leitura final
-     # ----------------------------------------------------------
-     
-     div(
-       class = "box-leitura",
-       HTML(
-         paste0(
-           "<b>Qual é a sua actividade principal ligada ao mar?:</b> A actividade mais frequente é ",
-           "<b>",
-           maior$Actividade,
-           "</b>, com ",
-           maior$Total,
-           " participante(s) (",
-           round(maior$Percentagem, 1),
-           "%). ",
-           
-           "A distribuição das actividades é: ",
-           
-           paste(
-             textos,
-             collapse = "; "
-           ),
-           "."
-         )
-       )
-     )
-   })
-   
-   # ============================================================
-   # GRÁFICO - ACTIVIDADE SECUNDÁRIA LIGADA AO MAR
-   # ============================================================
-   
-   output$grafico_actividade_secundaria_mar <- renderPlotly({
-     
-     df <- dados()
-     
-     req(nrow(df) > 0)
-     
-     # ----------------------------------------------------------
-     # Preparar dados
-     # ----------------------------------------------------------
-     
-     df_resumo <- df %>%
-       filter(
-         !is.na(Outra_Act_Fora_Mar),
-         Outra_Act_Fora_Mar != ""
-       ) %>%
-       mutate(
-         Actividade = case_when(
-           
-           str_detect(
-             str_to_lower(Outra_Act_Fora_Mar),
-             "não|nenhuma"
-           ) ~ "Não tem actividade secundária",
-           
-           str_detect(
-             str_to_lower(Outra_Act_Fora_Mar),
-             "vendo peixe|vendo.*marisco|venda"
-           ) ~ "Venda de peixe/marisco",
-           
-           str_detect(
-             str_to_lower(Outra_Act_Fora_Mar),
-             "apanhar marisco|apanha.*marisco"
-           ) ~ "Apanha de marisco",
-           
-           str_detect(
-             str_to_lower(Outra_Act_Fora_Mar),
-             "turismo"
-           ) ~ "Turismo do mar",
-           
-           TRUE ~ Outra_Act_Fora_Mar
-         )
-       ) %>%
-       count(
-         Actividade,
-         name = "Total"
-       ) %>%
-       mutate(
-         Percentagem = Total / sum(Total) * 100,
-         
-         label = paste0(
-           Total,
-           " (",
-           round(Percentagem, 1),
-           "%)"
-         ),
-         
-         Actividade = reorder(
-           Actividade,
-           Total
-         )
-       )
-     
-     req(nrow(df_resumo) > 0)
-     
-     # ----------------------------------------------------------
-     # Gráfico
-     # ----------------------------------------------------------
-     
-     p <- ggplot(
-       df_resumo,
-       aes(
-         x = Total,
-         y = Actividade,
-         text = paste0(
-           "Actividade: ", Actividade,
-           "<br>N = ", Total,
-           "<br>Percentagem = ",
-           round(Percentagem, 1),
-           "%"
-         )
-       )
-     ) +
-       
-       geom_col(
-         fill = "#69C7BE",
-         width = 0.7
-       ) +
-       
-       geom_text(
-         aes(label = label),
-         hjust = -0.1,
-         size = 3.5
-       ) +
-       
-       scale_x_continuous(
-         expand = expansion(
-           mult = c(0, 0.20)
-         )
-       ) +
-       
-       labs(
-         title = "",
-         x = "Número de participantes",
-         y = ""
-       ) +
-       
-       theme_minimal() +
-       
-       theme(
-         plot.background = element_rect(
-           fill = "#f5f3f4",
-           colour = NA
-         ),
-         
-         panel.background = element_rect(
-           fill = "#f5f3f4",
-           colour = NA
-         ),
-         
-         panel.grid.major.y = element_blank(),
-         
-         panel.grid.minor = element_blank(),
-         
-         axis.text.y = element_text(
-           size = 10
-         ),
-         
-         axis.text.x = element_text(
-           size = 9
-         )
-       )
-     
-     # ----------------------------------------------------------
-     # Plotly
-     # ----------------------------------------------------------
-     
-     ggplotly(
-       p,
-       tooltip = "text"
-     ) %>%
-       layout(
-         paper_bgcolor = "#f5f3f4",
-         plot_bgcolor = "#f5f3f4"
-       )
-   })
-   
-   
-   # ============================================================
-   # TEXTO DE LEITURA
-   # ============================================================
-   
-   output$leitura_actividade_secundaria_mar <- renderUI({
-     
-     df <- dados()
-     
-     req(nrow(df) > 0)
-     
-     # ----------------------------------------------------------
-     # Resumo
-     # ----------------------------------------------------------
-     
-     resumo <- df %>%
-       filter(
-         !is.na(Outra_Act_Fora_Mar),
-         Outra_Act_Fora_Mar != ""
-       ) %>%
-       mutate(
-         Actividade = case_when(
-           
-           str_detect(
-             str_to_lower(Outra_Act_Fora_Mar),
-             "não|nenhuma"
-           ) ~ "Não tem actividade secundária",
-           
-           str_detect(
-             str_to_lower(Outra_Act_Fora_Mar),
-             "vendo peixe|vendo.*marisco|venda"
-           ) ~ "Venda de peixe/marisco",
-           
-           str_detect(
-             str_to_lower(Outra_Act_Fora_Mar),
-             "apanhar marisco|apanha.*marisco"
-           ) ~ "Apanha de marisco",
-           
-           str_detect(
-             str_to_lower(Outra_Act_Fora_Mar),
-             "turismo"
-           ) ~ "Turismo do mar",
-           
-           TRUE ~ Outra_Act_Fora_Mar
-         )
-       ) %>%
-       count(
-         Actividade,
-         name = "Total"
-       ) %>%
-       mutate(
-         Percentagem = Total / sum(Total) * 100
-       ) %>%
-       arrange(desc(Total))
-     
-     req(nrow(resumo) > 0)
-     
-     # ----------------------------------------------------------
-     # Actividade mais frequente
-     # ----------------------------------------------------------
-     
-     maior <- resumo %>%
-       slice(1)
-     
-     # ----------------------------------------------------------
-     # Texto de cada actividade
-     # ----------------------------------------------------------
-     
-     textos <- resumo %>%
-       mutate(
-         texto = paste0(
-           "<b>",
-           Actividade,
-           "</b>: ",
-           Total,
-           " participante(s) (",
-           round(Percentagem, 1),
-           "%)"
-         )
-       ) %>%
-       pull(texto)
-     
-     # ----------------------------------------------------------
-     # Leitura final
-     # ----------------------------------------------------------
-     
-     div(
-       class = "box-leitura",
-       HTML(
-         paste0(
-           "<b>Além da sua actividade principal, tem alguma actividade ",
-           "secundária ligada ao mar?:</b> ",
-           
-           "A maioria dos participantes ",
-           "(", 
-           maior$Total,
-           " ou ",
-           round(maior$Percentagem, 1),
-           "%) ",
-           maior$Actividade,
-           ". ",
-           
-           "A distribuição é: ",
-           
-           paste(
-             textos,
-             collapse = "; "
-           ),
-           "."
-         )
-       )
-     )
-   })
-   
-   # ============================================================
-   # GRÁFICO - ACTIVIDADE FORA DO MAR
-   # ============================================================
-   
-   output$grafico_actividade_fora_mar_detalhe <- renderPlotly({
-     
-     df <- dados()
-     
-     req(nrow(df) > 0)
-     
-     # ----------------------------------------------------------
-     # Preparar dados
-     # ----------------------------------------------------------
-     
-     df_resumo <- df %>%
-       filter(
-         !is.na(Actividade_Fora_Mar),
-         Actividade_Fora_Mar != ""
-       ) %>%
-       mutate(
-         Actividade = case_when(
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "machamba|agricultura"
-           ) ~ "Agricultura / machamba",
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "barraca|negócio no mercado|venda ambulante"
-           ) ~ "Barraca / negócio / venda ambulante",
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "serviços|cabeleireira|costureira|cozinheira|restauração|moagem|transporte|pedreiro"
-           ) ~ "Serviços",
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "emprego com contrato"
-           ) ~ "Emprego com contrato",
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "estudante"
-           ) ~ "Estudante",
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "sem trabalho|à procura de trabalho"
-           ) ~ "Sem trabalho / à procura de trabalho",
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "outra"
-           ) ~ "Outra",
-           
-           TRUE ~ Actividade_Fora_Mar
-         )
-       ) %>%
-       count(
-         Actividade,
-         name = "Total"
-       ) %>%
-       mutate(
-         Percentagem = Total / sum(Total) * 100,
-         
-         label = paste0(
-           Total,
-           " (",
-           round(Percentagem, 1),
-           "%)"
-         ),
-         
-         Actividade = reorder(
-           Actividade,
-           Total
-         )
-       )
-     
-     req(nrow(df_resumo) > 0)
-     
-     # ----------------------------------------------------------
-     # Gráfico
-     # ----------------------------------------------------------
-     
-     p <- ggplot(
-       df_resumo,
-       aes(
-         x = Total,
-         y = Actividade,
-         text = paste0(
-           "Actividade: ", Actividade,
-           "<br>N = ", Total,
-           "<br>Percentagem = ",
-           round(Percentagem, 1),
-           "%"
-         )
-       )
-     ) +
-       
-       geom_col(
-         fill = "#69C7BE",
-         width = 0.7
-       ) +
-       
-       geom_text(
-         aes(label = label),
-         hjust = -0.1,
-         size = 3.5
-       ) +
-       
-       scale_x_continuous(
-         expand = expansion(
-           mult = c(0, 0.15)
-         )
-       ) +
-       
-       labs(
-         title = "",
-         x = "Número de participantes",
-         y = ""
-       ) +
-       
-       theme_minimal() +
-       
-       theme(
-         plot.background = element_rect(
-           fill = "#f5f3f4",
-           colour = NA
-         ),
-         
-         panel.background = element_rect(
-           fill = "#f5f3f4",
-           colour = NA
-         ),
-         
-         panel.grid.major.y = element_blank(),
-         
-         panel.grid.minor = element_blank(),
-         
-         axis.text.y = element_text(
-           size = 10
-         ),
-         
-         axis.text.x = element_text(
-           size = 9
-         )
-       )
-     
-     # ----------------------------------------------------------
-     # Plotly
-     # ----------------------------------------------------------
-     
-     ggplotly(
-       p,
-       tooltip = "text"
-     ) %>%
-       layout(
-         paper_bgcolor = "#f5f3f4",
-         plot_bgcolor = "#f5f3f4"
-       )
-   })
-   
-   
-   # ============================================================
-   # TEXTO DE LEITURA
-   # ============================================================
-   
-   output$leitura_actividade_fora_mar_detalhe <- renderUI({
-     
-     df <- dados()
-     
-     req(nrow(df) > 0)
-     
-     # ----------------------------------------------------------
-     # Resumo
-     # ----------------------------------------------------------
-     
-     resumo <- df %>%
-       filter(
-         !is.na(Actividade_Fora_Mar),
-         Actividade_Fora_Mar != ""
-       ) %>%
-       mutate(
-         Actividade = case_when(
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "machamba|agricultura"
-           ) ~ "Agricultura / machamba",
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "barraca|negócio no mercado|venda ambulante"
-           ) ~ "Barraca / negócio / venda ambulante",
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "serviços|cabeleireira|costureira|cozinheira|restauração|moagem|transporte|pedreiro"
-           ) ~ "Serviços",
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "emprego com contrato"
-           ) ~ "Emprego com contrato",
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "estudante"
-           ) ~ "Estudante",
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "sem trabalho|à procura de trabalho"
-           ) ~ "Sem trabalho / à procura de trabalho",
-           
-           str_detect(
-             str_to_lower(Actividade_Fora_Mar),
-             "outra"
-           ) ~ "Outra",
-           
-           TRUE ~ Actividade_Fora_Mar
-         )
-       ) %>%
-       count(
-         Actividade,
-         name = "Total"
-       ) %>%
-       mutate(
-         Percentagem = Total / sum(Total) * 100
-       ) %>%
-       arrange(desc(Total))
-     
-     req(nrow(resumo) > 0)
-     
-     # ----------------------------------------------------------
-     # Actividade mais frequente
-     # ----------------------------------------------------------
-     
-     maior <- resumo %>%
-       slice(1)
-     
-     # ----------------------------------------------------------
-     # Texto de cada actividade
-     # ----------------------------------------------------------
-     
-     textos <- resumo %>%
-       mutate(
-         texto = paste0(
-           "<b>",
-           Actividade,
-           "</b>: ",
-           Total,
-           " participante(s) (",
-           round(Percentagem, 1),
-           "%)"
-         )
-       ) %>%
-       pull(texto)
-     
-     # ----------------------------------------------------------
-     # Leitura final
-     # ----------------------------------------------------------
-     
-     div(
-       class = "box-leitura",
-       HTML(
-         paste0(
-           "<b>Qual é a sua principal actividade fora do mar?:</b> ",
-           
-           "A actividade mais frequente é ",
-           "<b>",
-           maior$Actividade,
-           "</b>, com ",
-           maior$Total,
-           " participante(s) (",
-           round(maior$Percentagem, 1),
-           "%). ",
-           
-           "A distribuição das actividades é: ",
-           
-           paste(
-             textos,
-             collapse = "; "
-           ),
-           "."
-         )
-       )
-     )
-   })
-   
+  
+  # ============================================================
+  # TEXTO DE LEITURA - ACTIVIDADES LIGADAS AO MAR
+  # COMPARAÇÃO BASELINE E ENDLINE
+  # ============================================================
+  
+  output$leitura_actividade_mar_detalhe <- renderUI({
+    
+    df <- dados()
+    
+    req(nrow(df) > 0)
+    
+    # ----------------------------------------------------------
+    # Preparar dados
+    # ----------------------------------------------------------
+    
+    resumo <- df %>%
+      filter(
+        !is.na(Actividade_Mar),
+        Actividade_Mar != "",
+        !is.na(Tipo_Avaliacao),
+        Tipo_Avaliacao != ""
+      ) %>%
+      mutate(
+        Tipo_Avaliacao = case_when(
+          str_to_lower(Tipo_Avaliacao) == "baseline" ~ "Baseline",
+          str_to_lower(Tipo_Avaliacao) == "endline" ~ "Endline",
+          TRUE ~ NA_character_
+        ),
+        
+        Actividade = case_when(
+          str_detect(str_to_lower(Actividade_Mar), "marisqueira") ~ "Marisqueira",
+          str_detect(str_to_lower(Actividade_Mar), "outra") ~ "Outra",
+          str_detect(str_to_lower(Actividade_Mar), "pesca") ~ "Pesca artesanal",
+          str_detect(str_to_lower(Actividade_Mar), "turismo") ~ "Turismo do mar",
+          str_detect(str_to_lower(Actividade_Mar), "vendedora") ~ "Venda de peixe/marisco",
+          TRUE ~ Actividade_Mar
+        )
+      ) %>%
+      filter(!is.na(Tipo_Avaliacao)) %>%
+      count(
+        Tipo_Avaliacao,
+        Actividade,
+        name = "Total"
+      ) %>%
+      group_by(Tipo_Avaliacao) %>%
+      mutate(
+        Percentagem = Total / sum(Total) * 100
+      ) %>%
+      ungroup()
+    
+    req(nrow(resumo) > 0)
+    
+    # ----------------------------------------------------------
+    # Funções auxiliares
+    # ----------------------------------------------------------
+    
+    formatar_percentagem <- function(x) {
+      paste0(
+        formatC(
+          x,
+          format = "f",
+          digits = 1,
+          decimal.mark = ","
+        ),
+        "%"
+      )
+    }
+    
+    # ----------------------------------------------------------
+    # Função para gerar leitura por avaliação
+    # ----------------------------------------------------------
+    
+    gerar_leitura <- function(tipo) {
+      
+      dados_tipo <- resumo %>%
+        filter(Tipo_Avaliacao == tipo) %>%
+        arrange(desc(Total))
+      
+      if (nrow(dados_tipo) == 0) {
+        return(
+          paste0(
+            "<b>", tr(tipo), ":</b> ",
+            tr("Sem dados disponíveis"),
+            "."
+          )
+        )
+      }
+      
+      maior <- dados_tipo %>%
+        slice(1)
+      
+      textos <- dados_tipo %>%
+        mutate(
+          texto = paste0(
+            "<b>",
+            tr(Actividade),
+            "</b>: ",
+            Total,
+            " ",
+            tr("participante(s)"),
+            " (",
+            formatar_percentagem(Percentagem),
+            ")"
+          )
+        ) %>%
+        pull(texto)
+      
+      paste0(
+        "<b>",
+        tr(tipo),
+        ":</b> ",
+        
+        tr("A actividade mais frequente é"),
+        " <b>",
+        tr(maior$Actividade),
+        "</b>, ",
+        
+        tr("com"),
+        " ",
+        maior$Total,
+        " ",
+        tr("participante(s)"),
+        " (",
+        formatar_percentagem(maior$Percentagem),
+        "). ",
+        
+        tr("A distribuição das actividades é:"),
+        " ",
+        
+        paste(textos, collapse = "; "),
+        "."
+      )
+    }
+    
+    # ----------------------------------------------------------
+    # Leitura final
+    # ----------------------------------------------------------
+    
+    leitura_baseline <- gerar_leitura("Baseline")
+    leitura_endline <- gerar_leitura("Endline")
+    
+    div(
+      class = "box-leitura",
+      
+      HTML(
+        paste0(
+          "<b>",
+          tr("Qual é a sua actividade principal ligada ao mar?:"),
+          "</b><br><br>",
+          
+          leitura_baseline,
+          
+          "<br><br>",
+          
+          leitura_endline
+        )
+      )
+    )
+  })
+  
+  # 
+  # # ============================================================
+  # # GRÁFICO - ACTIVIDADE SECUNDÁRIA LIGADA AO MAR
+  # # COMPARAÇÃO BASELINE E ENDLINE
+  # # ============================================================
+  # 
+  # 
+  #   
+  #   # ============================================================
+  #   # FUNÇÃO - CLASSIFICAR E ENCURTAR ACTIVIDADES
+  #   # ============================================================
+  #   
+  #   classificar_actividade_mar <- function(x) {
+  #     
+  #     x_lower <- stringr::str_to_lower(stringr::str_squish(x))
+  #     
+  #     dplyr::case_when(
+  #       
+  #       is.na(x) | x == "" ~ NA_character_,
+  #       
+  #       # Actividades secundárias ligadas ao mar
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "não|nenhuma"
+  #       ) ~ "Não tem actividade secundária",
+  #       
+  #       # Comércio informal - distinguir da venda de peixe
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "barraca|negócio no mercado|negocio no mercado|venda ambulante"
+  #       ) ~ "Comércio informal",
+  #       
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "vendo peixe|vendo.*marisco|venda.*peixe|venda.*marisco"
+  #       ) ~ "Venda de peixe/marisco",
+  #       
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "apanhar marisco|apanha.*marisco"
+  #       ) ~ "Apanha de marisco",
+  #       
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "turismo"
+  #       ) ~ "Turismo do mar",
+  #       
+  #       # Outras actividades económicas
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "galinhas|patos|cabritos|gado"
+  #       ) ~ "Criação de animais",
+  #       
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "emprego com contrato|empresa|escola|hospital|ong|governo|banco"
+  #       ) ~ "Emprego formal",
+  #       
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "estudante"
+  #       ) ~ "Estudante",
+  #       
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "sem trabalho|à procura de trabalho|a procura de trabalho"
+  #       ) ~ "Sem trabalho",
+  #       
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "cabeleireira|costureira|cozinheira|restauração|restauracao|moagem|transporte|pedreiro|serralheiro"
+  #       ) ~ "Prestação de serviços",
+  #       
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "machamba|agricultura|milho|mandioca|hortícolas|horticolas|coqueiros"
+  #       ) ~ "Agricultura",
+  #       
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "outra"
+  #       ) ~ "Outra actividade",
+  #       
+  #       TRUE ~ x
+  #     )
+  #   }
+  #   
+  #   
+  #   # ============================================================
+  #   # FUNÇÃO — ENCURTAR ACTIVIDADE SECUNDÁRIA LIGADA AO MAR
+  #   # ============================================================
+  #   
+  #   encurtar_actividade_secundaria_mar <- function(x) {
+  #     
+  #     x_lower <- stringr::str_to_lower(
+  #       stringr::str_squish(as.character(x))
+  #     )
+  #     
+  #     dplyr::case_when(
+  #       is.na(x) | x == "" ~ NA_character_,
+  #       
+  #       stringr::str_detect(x_lower, "não|nenhuma") ~
+  #         "Sem actividade",
+  #       
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "vendo peixe|vendo.*marisco|venda"
+  #       ) ~ "Venda de pescado",
+  #       
+  #       stringr::str_detect(
+  #         x_lower,
+  #         "apanhar marisco|apanha.*marisco"
+  #       ) ~ "Apanha de marisco",
+  #       
+  #       stringr::str_detect(x_lower, "turismo") ~
+  #         "Turismo marítimo",
+  #       
+  #       TRUE ~ stringr::str_squish(as.character(x))
+  #     )
+  #   }
+  #   
+  #   
+  #   # ============================================================
+  #   # GRÁFICO — ACTIVIDADE SECUNDÁRIA LIGADA AO MAR
+  #   # COMPARAÇÃO BASELINE E ENDLINE
+  #   # ============================================================
+  #   
+  #   output$grafico_actividade_secundaria_mar <- renderPlotly({
+  #     
+  #     df <- dados()
+  #     
+  #     req(nrow(df) > 0)
+  #     
+  #     # ----------------------------------------------------------
+  #     # 1. PREPARAR DADOS
+  #     # ----------------------------------------------------------
+  #     
+  #     df_resumo <- df %>%
+  #       filter(
+  #         !is.na(Outra_Act_Fora_Mar),
+  #         Outra_Act_Fora_Mar != "",
+  #         !is.na(Tipo_Avaliacao),
+  #         Tipo_Avaliacao != ""
+  #       ) %>%
+  #       mutate(
+  #         Tipo_Avaliacao = case_when(
+  #           str_to_lower(Tipo_Avaliacao) == "baseline" ~ "Baseline",
+  #           str_to_lower(Tipo_Avaliacao) == "endline" ~ "Endline",
+  #           TRUE ~ NA_character_
+  #         ),
+  #         
+  #         Actividade = encurtar_actividade_secundaria_mar(
+  #           Outra_Act_Fora_Mar
+  #         )
+  #       ) %>%
+  #       filter(
+  #         !is.na(Tipo_Avaliacao),
+  #         !is.na(Actividade),
+  #         Actividade != ""
+  #       ) %>%
+  #       count(
+  #         Tipo_Avaliacao,
+  #         Actividade,
+  #         name = "Total"
+  #       ) %>%
+  #       group_by(Tipo_Avaliacao) %>%
+  #       mutate(
+  #         Percentagem = Total / sum(Total) * 100,
+  #         
+  #         label = paste0(
+  #           formatC(
+  #             Percentagem,
+  #             format = "f",
+  #             digits = 1,
+  #             decimal.mark = ","
+  #           ),
+  #           "% (n=", Total, ")"
+  #         ),
+  #         
+  #         tooltip = paste0(
+  #           tr("Tipo de Avaliação"), ": ",
+  #           tr(Tipo_Avaliacao),
+  #           "<br>",
+  #           tr("Actividade"), ": ",
+  #           tr(Actividade),
+  #           "<br>",
+  #           tr("Número de participantes"), ": ",
+  #           Total,
+  #           "<br>",
+  #           tr("Percentagem"), ": ",
+  #           formatC(
+  #             Percentagem,
+  #             format = "f",
+  #             digits = 1,
+  #             decimal.mark = ","
+  #           ),
+  #           "%"
+  #         )
+  #       ) %>%
+  #       ungroup()
+  #     
+  #     req(nrow(df_resumo) > 0)
+  #     
+  #     # ----------------------------------------------------------
+  #     # 2. ORDENAR ACTIVIDADES
+  #     # ----------------------------------------------------------
+  #     
+  #     ordem <- df_resumo %>%
+  #       group_by(Actividade) %>%
+  #       summarise(
+  #         Total_Geral = sum(Total),
+  #         .groups = "drop"
+  #       ) %>%
+  #       arrange(Total_Geral) %>%
+  #       pull(Actividade)
+  #     
+  #     df_resumo <- df_resumo %>%
+  #       mutate(
+  #         Actividade = factor(
+  #           Actividade,
+  #           levels = ordem
+  #         ),
+  #         
+  #         Tipo_Avaliacao = factor(
+  #           Tipo_Avaliacao,
+  #           levels = c("Baseline", "Endline")
+  #         )
+  #       )
+  #     
+  #     # ----------------------------------------------------------
+  #     # 3. ALTURA DINÂMICA
+  #     # ----------------------------------------------------------
+  #     
+  #     n_actividades <- length(ordem)
+  #     
+  #     altura_grafico <- max(
+  #       420,
+  #       n_actividades * 65 + 150
+  #     )
+  #     
+  #     # ----------------------------------------------------------
+  #     # 4. CONSTRUIR GRÁFICO
+  #     # ----------------------------------------------------------
+  #     
+  #     p <- ggplot(
+  #       df_resumo,
+  #       aes(
+  #         x = Percentagem,
+  #         y = Actividade,
+  #         fill = Tipo_Avaliacao,
+  #         text = tooltip
+  #       )
+  #     ) +
+  #       
+  #       geom_col(
+  #         position = position_dodge(width = 0.75),
+  #         width = 0.62
+  #       ) +
+  #       
+  #       geom_text(
+  #         aes(label = label),
+  #         position = position_dodge(width = 0.75),
+  #         hjust = -0.08,
+  #         size = 2.7,
+  #         colour = "#333333"
+  #       ) +
+  #       
+  #       scale_fill_manual(
+  #         values = c(
+  #           "Baseline" = "#8054A2",
+  #           "Endline" = "#F77333"
+  #         ),
+  #         breaks = c("Baseline", "Endline"),
+  #         labels = c(
+  #           tr("Baseline"),
+  #           tr("Endline")
+  #         )
+  #       ) +
+  #       
+  #       scale_x_continuous(
+  #         breaks = seq(0, 100, 20),
+  #         labels = function(x) paste0(x, "%"),
+  #         expand = expansion(mult = c(0, 0.02))
+  #       ) +
+  #       
+  #       coord_cartesian(
+  #         xlim = c(0, 125),
+  #         clip = "off"
+  #       ) +
+  #       
+  #       labs(
+  #         title = "",
+  #         x = tr("Percentagem de participantes (%)"),
+  #         y = "",
+  #         fill = tr("Tipo de Avaliação")
+  #       ) +
+  #       
+  #       theme_minimal() +
+  #       
+  #       theme(
+  #         plot.background = element_rect(
+  #           fill = "#f5f3f4",
+  #           colour = NA
+  #         ),
+  #         
+  #         panel.background = element_rect(
+  #           fill = "#f5f3f4",
+  #           colour = NA
+  #         ),
+  #         
+  #         panel.grid.major.y = element_blank(),
+  #         panel.grid.minor = element_blank(),
+  #         
+  #         panel.grid.major.x = element_line(
+  #           colour = "#DDDDDD",
+  #           linewidth = 0.3
+  #         ),
+  #         
+  #         axis.text.y = element_text(
+  #           size = 8.5,
+  #           colour = "#333333"
+  #         ),
+  #         
+  #         axis.text.x = element_text(
+  #           size = 8,
+  #           colour = "#555555"
+  #         ),
+  #         
+  #         axis.title.x = element_text(
+  #           size = 9,
+  #           colour = "#555555",
+  #           margin = margin(t = 10)
+  #         ),
+  #         
+  #         legend.position = "bottom",
+  #         
+  #         legend.title = element_text(size = 9),
+  #         legend.text = element_text(size = 8),
+  #         legend.key.size = unit(0.35, "cm"),
+  #         
+  #         plot.margin = margin(
+  #           t = 10,
+  #           r = 65,
+  #           b = 10,
+  #           l = 10
+  #         )
+  #       )
+  #     
+  #     # ----------------------------------------------------------
+  #     # 5. CONVERTER PARA PLOTLY
+  #     # ----------------------------------------------------------
+  #     
+  #     ggplotly(
+  #       p,
+  #       tooltip = "text",
+  #       height = altura_grafico
+  #     ) %>%
+  #       layout(
+  #         paper_bgcolor = "#f5f3f4",
+  #         plot_bgcolor = "#f5f3f4",
+  #         
+  #         margin = list(
+  #           l = 10,
+  #           r = 65,
+  #           t = 20,
+  #           b = 75
+  #         ),
+  #         
+  #         legend = list(
+  #           orientation = "h",
+  #           x = 0.5,
+  #           xanchor = "center",
+  #           y = -0.22,
+  #           font = list(size = 10)
+  #         ),
+  #         
+  #         xaxis = list(
+  #           automargin = TRUE
+  #         ),
+  #         
+  #         yaxis = list(
+  #           automargin = TRUE
+  #         )
+  #       ) %>%
+  #       config(
+  #         displayModeBar = FALSE,
+  #         responsive = TRUE
+  #       )
+  #     
+  #   })
+  #   
+    # 
+    # # ============================================================
+    # # FUNÇÃO — ENCURTAR ACTIVIDADE PRINCIPAL FORA DO MAR
+    # # ============================================================
+    # 
+    # encurtar_actividade_fora_mar <- function(x) {
+    #   
+    #   x_lower <- stringr::str_to_lower(
+    #     stringr::str_squish(as.character(x))
+    #   )
+    #   
+    #   dplyr::case_when(
+    #     is.na(x) | x == "" ~ NA_character_,
+    #     
+    #     stringr::str_detect(
+    #       x_lower,
+    #       "barraca|negócio no mercado|negocio no mercado|venda ambulante"
+    #     ) ~ "Comércio informal",
+    #     
+    #     stringr::str_detect(
+    #       x_lower,
+    #       "galinhas|patos|cabritos|gado|criação de animais|criacao de animais"
+    #     ) ~ "Criação de animais",
+    #     
+    #     stringr::str_detect(
+    #       x_lower,
+    #       "emprego com contrato"
+    #     ) ~ "Emprego formal",
+    #     
+    #     stringr::str_detect(
+    #       x_lower,
+    #       "estudante"
+    #     ) ~ "Estudante",
+    #     
+    #     stringr::str_detect(
+    #       x_lower,
+    #       "sem trabalho|à procura de trabalho|a procura de trabalho"
+    #     ) ~ "Sem trabalho",
+    #     
+    #     stringr::str_detect(
+    #       x_lower,
+    #       "serviços|servicos|cabeleireira|costureira|cozinheira|restauração|restauracao|moagem|transporte|pedreiro|serralheiro"
+    #     ) ~ "Prestação de serviços",
+    #     
+    #     stringr::str_detect(
+    #       x_lower,
+    #       "machamba|agricultura|milho|mandioca|hortícolas|horticolas|coqueiros"
+    #     ) ~ "Agricultura",
+    #     
+    #     stringr::str_detect(x_lower, "outra") ~
+    #       "Outra actividade",
+    #     
+    #     TRUE ~ stringr::str_squish(as.character(x))
+    #   )
+    # }
+    # 
+    # 
+    # # ============================================================
+    # # GRÁFICO — ACTIVIDADE PRINCIPAL FORA DO MAR
+    # # ============================================================
+    # 
+    # output$grafico_actividade_fora_mar_detalhe <- renderPlotly({
+    #   
+    #   df <- dados()
+    #   
+    #   req(nrow(df) > 0)
+    #   
+    #   # ----------------------------------------------------------
+    #   # 1. PREPARAR DADOS
+    #   # ----------------------------------------------------------
+    #   
+    #   df_resumo <- df %>%
+    #     filter(
+    #       !is.na(Actividade_Fora_Mar),
+    #       Actividade_Fora_Mar != ""
+    #     ) %>%
+    #     mutate(
+    #       Actividade = encurtar_actividade_fora_mar(
+    #         Actividade_Fora_Mar
+    #       )
+    #     ) %>%
+    #     filter(
+    #       !is.na(Actividade),
+    #       Actividade != ""
+    #     ) %>%
+    #     count(
+    #       Actividade,
+    #       name = "Total"
+    #     ) %>%
+    #     mutate(
+    #       Percentagem = Total / sum(Total) * 100,
+    #       
+    #       label = paste0(
+    #         Total,
+    #         " (",
+    #         formatC(
+    #           Percentagem,
+    #           format = "f",
+    #           digits = 1,
+    #           decimal.mark = ","
+    #         ),
+    #         "%)"
+    #       ),
+    #       
+    #       tooltip = paste0(
+    #         tr("Actividade"), ": ",
+    #         tr(Actividade),
+    #         "<br>",
+    #         tr("Número de participantes"), ": ",
+    #         Total,
+    #         "<br>",
+    #         tr("Percentagem"), ": ",
+    #         formatC(
+    #           Percentagem,
+    #           format = "f",
+    #           digits = 1,
+    #           decimal.mark = ","
+    #         ),
+    #         "%"
+    #       )
+    #     ) %>%
+    #     arrange(Total)
+    #   
+    #   req(nrow(df_resumo) > 0)
+    #   
+    #   # ----------------------------------------------------------
+    #   # 2. ORDENAR CATEGORIAS
+    #   # ----------------------------------------------------------
+    #   
+    #   df_resumo <- df_resumo %>%
+    #     mutate(
+    #       Actividade = factor(
+    #         Actividade,
+    #         levels = Actividade
+    #       )
+    #     )
+    #   
+    #   # ----------------------------------------------------------
+    #   # 3. ALTURA DINÂMICA
+    #   # ----------------------------------------------------------
+    #   
+    #   n_actividades <- nrow(df_resumo)
+    #   
+    #   altura_grafico <- max(
+    #     380,
+    #     n_actividades * 55 + 100
+    #   )
+    #   
+    #   # ----------------------------------------------------------
+    #   # 4. CONSTRUIR GRÁFICO
+    #   # ----------------------------------------------------------
+    #   
+    #   p <- ggplot(
+    #     df_resumo,
+    #     aes(
+    #       x = Total,
+    #       y = Actividade,
+    #       text = tooltip
+    #     )
+    #   ) +
+    #     
+    #     geom_col(
+    #       fill = "#69C7BE",
+    #       width = 0.7
+    #     ) +
+    #     
+    #     geom_text(
+    #       aes(label = label),
+    #       hjust = -0.1,
+    #       size = 3.2,
+    #       colour = "#333333"
+    #     ) +
+    #     
+    #     scale_y_discrete(
+    #       labels = function(x) {
+    #         vapply(x, tr, character(1))
+    #       }
+    #     ) +
+    #     
+    #     scale_x_continuous(
+    #       expand = expansion(
+    #         mult = c(0, 0.18)
+    #       )
+    #     ) +
+    #     
+    #     labs(
+    #       title = "",
+    #       x = tr("Número de participantes"),
+    #       y = ""
+    #     ) +
+    #     
+    #     theme_minimal() +
+    #     
+    #     theme(
+    #       plot.background = element_rect(
+    #         fill = "#f5f3f4",
+    #         colour = NA
+    #       ),
+    #       
+    #       panel.background = element_rect(
+    #         fill = "#f5f3f4",
+    #         colour = NA
+    #       ),
+    #       
+    #       panel.grid.major.y = element_blank(),
+    #       panel.grid.minor = element_blank(),
+    #       
+    #       panel.grid.major.x = element_line(
+    #         colour = "#DDDDDD",
+    #         linewidth = 0.3
+    #       ),
+    #       
+    #       axis.text.y = element_text(
+    #         size = 8.5,
+    #         colour = "#333333"
+    #       ),
+    #       
+    #       axis.text.x = element_text(
+    #         size = 8,
+    #         colour = "#555555"
+    #       ),
+    #       
+    #       axis.title.x = element_text(
+    #         size = 9,
+    #         colour = "#555555",
+    #         margin = margin(t = 10)
+    #       ),
+    #       
+    #       plot.margin = margin(
+    #         t = 10,
+    #         r = 45,
+    #         b = 10,
+    #         l = 10
+    #       )
+    #     )
+    #   
+    #   # ----------------------------------------------------------
+    #   # 5. CONVERTER PARA PLOTLY
+    #   # ----------------------------------------------------------
+    #   
+    #   ggplotly(
+    #     p,
+    #     tooltip = "text",
+    #     height = altura_grafico
+    #   ) %>%
+    #     layout(
+    #       paper_bgcolor = "#f5f3f4",
+    #       plot_bgcolor = "#f5f3f4",
+    #       
+    #       margin = list(
+    #         l = 10,
+    #         r = 45,
+    #         t = 20,
+    #         b = 55
+    #       ),
+    #       
+    #       xaxis = list(
+    #         automargin = TRUE
+    #       ),
+    #       
+    #       yaxis = list(
+    #         automargin = TRUE
+    #       )
+    #     ) %>%
+    #     config(
+    #       displayModeBar = FALSE,
+    #       responsive = TRUE
+    #     )
+    #   
+    # })
+    # 
+    # 
+    # # ============================================================
+    # # LEITURA — ACTIVIDADE SECUNDÁRIA LIGADA AO MAR
+    # # BASELINE E ENDLINE
+    # # ============================================================
+    # 
+    # output$leitura_actividade_secundaria_mar <- renderUI({
+    #   
+    #   df <- dados()
+    #   
+    #   req(nrow(df) > 0)
+    #   
+    #   resumo <- df %>%
+    #     filter(
+    #       !is.na(Outra_Act_Fora_Mar),
+    #       Outra_Act_Fora_Mar != "",
+    #       !is.na(Tipo_Avaliacao),
+    #       Tipo_Avaliacao != ""
+    #     ) %>%
+    #     mutate(
+    #       Tipo_Avaliacao = case_when(
+    #         str_to_lower(Tipo_Avaliacao) == "baseline" ~ "Baseline",
+    #         str_to_lower(Tipo_Avaliacao) == "endline" ~ "Endline",
+    #         TRUE ~ NA_character_
+    #       ),
+    #       
+    #       Actividade = encurtar_actividade_secundaria_mar(
+    #         Outra_Act_Fora_Mar
+    #       )
+    #     ) %>%
+    #     filter(
+    #       !is.na(Tipo_Avaliacao),
+    #       !is.na(Actividade),
+    #       Actividade != ""
+    #     ) %>%
+    #     count(
+    #       Tipo_Avaliacao,
+    #       Actividade,
+    #       name = "Total"
+    #     ) %>%
+    #     group_by(Tipo_Avaliacao) %>%
+    #     mutate(
+    #       Percentagem = Total / sum(Total) * 100
+    #     ) %>%
+    #     ungroup()
+    #   
+    #   req(nrow(resumo) > 0)
+    #   
+    #   formatar_percentagem <- function(x) {
+    #     paste0(
+    #       formatC(
+    #         x,
+    #         format = "f",
+    #         digits = 1,
+    #         decimal.mark = ","
+    #       ),
+    #       "%"
+    #     )
+    #   }
+    #   
+    #   gerar_leitura <- function(tipo) {
+    #     
+    #     dados_tipo <- resumo %>%
+    #       filter(Tipo_Avaliacao == tipo) %>%
+    #       arrange(desc(Total))
+    #     
+    #     if (nrow(dados_tipo) == 0) {
+    #       return(
+    #         paste0(
+    #           "<b>", tr(tipo), ":</b> ",
+    #           tr("Sem dados disponíveis"),
+    #           "."
+    #         )
+    #       )
+    #     }
+    #     
+    #     maior <- dados_tipo %>%
+    #       slice(1)
+    #     
+    #     textos <- dados_tipo %>%
+    #       mutate(
+    #         texto = paste0(
+    #           "<b>",
+    #           tr(Actividade),
+    #           "</b>: ",
+    #           Total,
+    #           " ",
+    #           tr("participante(s)"),
+    #           " (",
+    #           formatar_percentagem(Percentagem),
+    #           ")"
+    #         )
+    #       ) %>%
+    #       pull(texto)
+    #     
+    #     paste0(
+    #       "<b>", tr(tipo), ":</b> ",
+    #       tr("A actividade mais frequente é"),
+    #       " <b>", tr(maior$Actividade), "</b>, ",
+    #       tr("com"), " ",
+    #       maior$Total, " ",
+    #       tr("participante(s)"),
+    #       " (", formatar_percentagem(maior$Percentagem), "). ",
+    #       tr("A distribuição das actividades é:"), " ",
+    #       paste(textos, collapse = "; "),
+    #       "."
+    #     )
+    #   }
+    #   
+    #   leitura_baseline <- gerar_leitura("Baseline")
+    #   leitura_endline <- gerar_leitura("Endline")
+    #   
+    #   div(
+    #     class = "box-leitura",
+    #     HTML(
+    #       paste0(
+    #         "<b>",
+    #         tr("Além da sua actividade principal, tem alguma actividade secundária ligada ao mar?:"),
+    #         "</b><br><br>",
+    #         leitura_baseline,
+    #         "<br><br>",
+    #         leitura_endline
+    #       )
+    #     )
+    #   )
+    #   
+    # })
+    # # ============================================================
+    # # LEITURA — ACTIVIDADE PRINCIPAL FORA DO MAR
+    # # ============================================================
+    # 
+    # output$leitura_actividade_fora_mar_detalhe <- renderUI({
+    #   
+    #   df <- dados()
+    #   
+    #   req(nrow(df) > 0)
+    #   
+    #   resumo <- df %>%
+    #     filter(
+    #       !is.na(Actividade_Fora_Mar),
+    #       Actividade_Fora_Mar != ""
+    #     ) %>%
+    #     mutate(
+    #       Actividade = encurtar_actividade_fora_mar(
+    #         Actividade_Fora_Mar
+    #       )
+    #     ) %>%
+    #     filter(
+    #       !is.na(Actividade),
+    #       Actividade != ""
+    #     ) %>%
+    #     count(
+    #       Actividade,
+    #       name = "Total"
+    #     ) %>%
+    #     mutate(
+    #       Percentagem = Total / sum(Total) * 100
+    #     ) %>%
+    #     arrange(desc(Total))
+    #   
+    #   req(nrow(resumo) > 0)
+    #   
+    #   maior <- resumo %>%
+    #     slice(1)
+    #   
+    #   textos <- resumo %>%
+    #     mutate(
+    #       texto = paste0(
+    #         "<b>",
+    #         tr(Actividade),
+    #         "</b>: ",
+    #         Total,
+    #         " ",
+    #         tr("participante(s)"),
+    #         " (",
+    #         formatC(
+    #           Percentagem,
+    #           format = "f",
+    #           digits = 1,
+    #           decimal.mark = ","
+    #         ),
+    #         "%)"
+    #       )
+    #     ) %>%
+    #     pull(texto)
+    #   
+    #   div(
+    #     class = "box-leitura",
+    #     HTML(
+    #       paste0(
+    #         "<b>",
+    #         tr("Qual é a sua principal actividade fora do mar?:"),
+    #         "</b><br><br>",
+    #         
+    #         tr("A actividade mais frequente é"),
+    #         " <b>",
+    #         tr(maior$Actividade),
+    #         "</b>, ",
+    #         tr("com"),
+    #         " ",
+    #         maior$Total,
+    #         " ",
+    #         tr("participante(s)"),
+    #         " (",
+    #         formatC(
+    #           maior$Percentagem,
+    #           format = "f",
+    #           digits = 1,
+    #           decimal.mark = ","
+    #         ),
+    #         "%). ",
+    #         
+    #         tr("A distribuição das actividades é:"),
+    #         " ",
+    #         paste(textos, collapse = "; "),
+    #         "."
+    #       )
+    #     )
+    #   )
+    #   
+    # })
   ############################## PAGINATOMADA DE DECISAO
 
    # ============================================================
@@ -12852,10 +13525,36 @@ uma organização? (professional/negócio, escola, político, organização comu
        
        write_xlsx(Presencas_colectivas, "Presencas_colectivas.xlsx")
        
-      
+       # # ## 2. Presenças Individuais
+       # Presencas_Individuais <- RZohoCreator::get_records(
+       #   "associacaomuva", "monitoria", "Presen_as_Individuais_PAM_Report", access_token
+       # ) %>%
+       #   data.frame()
+       # 
+       # write_xlsx(Presencas_Individuais, "Presencas_Individuais.xlsx")
+       # 
+       # ## 3. Dados Financeiros
+       # Financeiro_Report <- RZohoCreator::get_records(
+       #   "associacaomuva", "app-empreendedorismo", "Dados_Financeiros_Report", access_token
+       # )
+       # 
+       # write_xlsx(Financeiro_Report, "Financeiro_Report.xlsx")
+       # 
+       # # ## 4. Recursos Humanos
+       # RH_Empreendedoras <- RZohoCreator::get_records(
+       #   "associacaomuva", "app-empreendedorismo", "RH_Empreendedoras_Report", access_token
+       # ) %>%
+       #   data.frame()
+       # 
+       # 
+       # write_xlsx(RH_Empreendedoras, "RH_Empreendedoras.xlsx")
+       
        ## Retornar os objetos (opcional)
        return(list(
+         # dados = dados,
+         # Presencas_Individuais = Presencas_Individuais,
          Presencas_colectivas = Presencas_colectivas
+         # RH_Empreendedoras = RH_Empreendedoras
        ))
      }, error = function(e) {
        message("Erro ao atualizar dados: ", e$message)
@@ -12867,7 +13566,7 @@ uma organização? (professional/negócio, escola, político, organização comu
    dados_atualizados <- eventReactive(input$botao_atualizar, {
      # Criar log da ação
      log_entry <- data.frame(
-       usuario = "admin",  
+       usuario = "admin",  # como não há mais login, colocar fixo
        acao = "Atualizou os dados",
        hora = format(Sys.time(), "%Y-%m-%d %H:%M:%S"),
        stringsAsFactors = FALSE
@@ -12904,6 +13603,7 @@ uma organização? (professional/negócio, escola, político, organização comu
        "⏳ Aguardando actualização..."
      }
    })
+   
 }
 
 # ==========================================================
